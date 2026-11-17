@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { billingApi, TREASURY_UI, type Invoice, type MilestonePriceInput } from '@/lib/api/billing';
 import { errorBody, forbiddenKind } from '@/lib/api/errors';
@@ -16,12 +16,14 @@ export function billingKey(orgSlug: string, projectId: string) {
  * The project's billing overview. Pass enabled=false unless the tenant has milestone_billing and
  * the user holds projects.billing.view, so no request goes out that would be refused.
  */
-export function useBillingOverview(orgSlug: string, projectId: string, enabled = true) {
+export function useBillingOverview(orgSlug: string, projectId: string, enabled = true, month?: string) {
   return useQuery({
-    queryKey: billingKey(orgSlug, projectId),
-    queryFn: () => billingApi.overview(orgSlug, projectId),
+    // The month sits under the project key, so a billing write's refresh covers every month.
+    queryKey: month ? [...billingKey(orgSlug, projectId), month] : billingKey(orgSlug, projectId),
+    queryFn: () => billingApi.overview(orgSlug, projectId, month),
     enabled: enabled && !!orgSlug && !!projectId,
     staleTime: 30_000,
+    placeholderData: month ? keepPreviousData : undefined,
   });
 }
 
@@ -102,6 +104,7 @@ export function useInvoiceRetainer(orgSlug: string, projectId: string) {
     onSuccess: (res) => {
       refresh();
       createdToast(orgSlug, res.invoice, 'Retainer invoice');
+      if (res.warning) toast.warning(res.warning);
     },
     onError: onBillingError('The retainer invoice was not created'),
   });

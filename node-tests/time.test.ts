@@ -129,6 +129,9 @@ test('status and billing rules', () => {
   assert.equal(time.billsHours({ billing_type: 'time_and_materials' }), true);
   assert.equal(time.billsHours({ billing_type: 'fixed' }), false);
   assert.equal(time.billsHours(undefined), false);
+  assert.equal(time.billsHours({ billing_type: 'retainer', retainer_hours: 20 }), true);
+  assert.equal(time.billsHours({ billing_type: 'retainer', retainer_hours: 0 }), false);
+  assert.equal(time.billsHours({ billing_type: 'retainer' }), false);
 });
 
 test('errors: the API code and the segments a partial stop logged', () => {

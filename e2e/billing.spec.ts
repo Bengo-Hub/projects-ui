@@ -2,7 +2,18 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { ORG, STAFF_FEATURES, freshTenant, mockTenantApi, signIn } from './qa-mocks';
 import { PROJECT_ID, WORK_PERMISSIONS, freshWork, mockWorkApi } from './work-mocks';
 import { M_READY, freshPortal, mockPortalApi, signInPortal } from './portal-mocks';
-import { BILLING_MANAGE, BILLING_VIEW, PAY_URL, freshBilling, mockBillingApi, mockClientRollup, mockPortalInvoices, type BillingState } from './billing-mocks';
+import {
+  BILLING_MANAGE,
+  BILLING_VIEW,
+  PAY_URL,
+  currentMonth,
+  freshBilling,
+  lastMonth,
+  mockBillingApi,
+  mockClientRollup,
+  mockPortalInvoices,
+  type BillingState,
+} from './billing-mocks';
 
 // Sprint 15 billing and profitability at phone (390 px) and desktop widths, every API call mocked.
 
@@ -81,14 +92,37 @@ test('nothing to bill is an information toast, not an error', async ({ page, con
   expect(s.invoices).toHaveLength(0);
 });
 
-test('a retainer is invoiced for this month', async ({ page, context, baseURL }) => {
+test('a retainer with included hours shows last month usage and invoices it with the overage', async ({ page, context, baseURL }) => {
   const s = await setup(page, context, baseURL!, { billing: { billingType: 'retainer', milestones: [], invoices: [] } });
   await page.goto(billingUrl);
   await expect(page.getByTestId('billing-terms')).toContainText('20 h a month');
-  await page.getByRole('button', { name: 'Invoice this month' }).click();
+  await expect(page.getByTestId('billing-terms')).toContainText('Rate over the allowance');
+  // The card opens on last month: 20 h allowance, 4 h rolled over, 30.5 h used, 6.5 h over.
+  await expect.poll(() => s.usageMonths).toContain(lastMonth());
+  const usage = page.getByTestId('retainer-usage');
+  await expect(usage).toContainText('20 h');
+  await expect(usage).toContainText('4 h');
+  await expect(usage).toContainText('30.5 h');
+  await expect(usage).toContainText('6.5 h');
+  await expect(usage).toContainText(/16,250/);
+  await expect(page.getByRole('progressbar', { name: "Hours used of the month's allowance" })).toHaveAttribute('aria-valuenow', '100');
+  await page.getByRole('button', { name: 'Invoice that month' }).click();
   await expect.poll(() => s.retainerCalls.length).toBe(1);
-  expect(String(s.retainerCalls[0].month)).toMatch(/^\d{4}-\d{2}$/);
+  expect(s.retainerCalls[0].month).toBe(lastMonth());
   await expect(page.getByText(/Retainer invoice INV-0001 is ready as a draft in treasury/)).toBeVisible();
+  await expect(page.getByTestId('retainer-result')).toContainText('6.5 h over the allowance');
+  await expect(usage).toContainText('INV-0001');
+});
+
+test('this month of a retainer with included hours cannot be invoiced before it ends', async ({ page, context, baseURL }) => {
+  const s = await setup(page, context, baseURL!, { billing: { billingType: 'retainer', milestones: [], invoices: [] } });
+  await page.goto(billingUrl);
+  await page.getByLabel('Month').fill(currentMonth());
+  await expect(page.getByTestId('retainer-usage')).toContainText('8 h');
+  await expect(page.getByTestId('retainer-usage')).toContainText('still open');
+  await expect(page.getByRole('button', { name: 'Invoice this month' })).toBeDisabled();
+  await expect(visible(page, /invoiced once the month is over/)).toBeVisible();
+  expect(s.retainerCalls).toHaveLength(0);
 });
 
 test('a read-only user sees billing without any write buttons', async ({ page, context, baseURL }) => {

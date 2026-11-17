@@ -23,6 +23,59 @@ export function monthOf(today: Date): string {
   return `${today.getFullYear()}-${pad(today.getMonth() + 1)}`;
 }
 
+/** The month before today's as YYYY-MM. */
+export function previousMonthOf(today: Date): string {
+  return monthOf(new Date(today.getFullYear(), today.getMonth() - 1, 1));
+}
+
+/** A retainer with an hours allowance above zero: the only kind with monthly usage and overage. */
+export function tracksRetainerHours(terms: { billing_type?: string; retainer_hours?: number | null }): boolean {
+  return terms.billing_type === 'retainer' && typeof terms.retainer_hours === 'number' && terms.retainer_hours > 0;
+}
+
+/**
+ * The month the retainer card opens on: last month for a retainer with an allowance (it is
+ * invoiced once its month is over, with the overage), this month for a flat fee.
+ */
+export function defaultRetainerMonth(today: Date, tracksHours: boolean): string {
+  return tracksHours ? previousMonthOf(today) : monthOf(today);
+}
+
+/** Why a retainer month cannot be invoiced yet, or null when it can. */
+export function retainerInvoiceBlock(
+  terms: { client_id?: string; retainer_amount?: string; billing_type?: string; retainer_hours?: number | null },
+  month: string,
+  today: Date,
+): string | null {
+  if (!terms.client_id) return 'Set the client on the contract first.';
+  if (moneyOf(terms.retainer_amount) <= 0) return 'Set the monthly fee on the contract first.';
+  if (!/^\d{4}-\d{2}$/.test(month)) return 'Pick a month.';
+  if (tracksRetainerHours(terms) && month >= monthOf(today)) {
+    return 'A retainer with included hours is invoiced once the month is over, so its overage is on the same invoice.';
+  }
+  return null;
+}
+
+export interface RetainerUsageLike {
+  allowance_hours: number;
+  rollover_hours: number;
+  used_hours: number;
+  overage_hours: number;
+}
+
+/** Hours the month can use before overage, and how much of it is used (0 to 100, for the bar). */
+export function retainerCapacity(u: RetainerUsageLike): { capacity: number; remaining: number; percent: number } {
+  const capacity = Math.max(0, u.allowance_hours + u.rollover_hours);
+  const remaining = Math.max(0, Math.round((capacity - u.used_hours) * 100) / 100);
+  const percent = capacity > 0 ? Math.min(100, Math.round((u.used_hours / capacity) * 100)) : u.used_hours > 0 ? 100 : 0;
+  return { capacity, remaining, percent };
+}
+
+/** Hours for display: at most two decimals, no trailing zeros, with "h". */
+export function hoursLabel(h: number): string {
+  return `${Math.round(h * 100) / 100} h`;
+}
+
 /** Whether from and to are real dates with from on or before to. */
 export function validPeriod(from: string, to: string): boolean {
   const re = /^\d{4}-\d{2}-\d{2}$/;

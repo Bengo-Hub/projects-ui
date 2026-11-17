@@ -62,6 +62,40 @@ export interface BillingOverview {
   unbilled_estimate?: string;
   treasury_unavailable: boolean;
   erp_unavailable: boolean;
+  /** One month of a retainer with an hours allowance (the month asked, else the current one). */
+  retainer_usage?: RetainerUsage;
+  /** ERP or treasury could not answer for the retainer usage. */
+  retainer_unavailable?: boolean;
+}
+
+/**
+ * A retainer month's hours (projects-api billing/retainer.go). On the overview used_hours is all
+ * approved billable time of the month; on an invoice answer it is the time the invoice reserved.
+ */
+export interface RetainerUsage {
+  month: string;
+  allowance_hours: number;
+  rollover_hours: number;
+  used_hours: number;
+  overage_hours: number;
+  /** The overage at the hourly rate; absent without a rate or overage. */
+  overage_estimate?: string;
+  /** Invoice answer only: the overage line was added. */
+  overage_billed?: boolean;
+  /** Approved billable time of the month no invoice holds yet. */
+  unbilled_hours: number;
+  month_ended: boolean;
+  /** The month's live retainer invoice. */
+  invoice?: Invoice;
+  note?: string;
+}
+
+export interface RetainerInvoiceResult {
+  invoice: Invoice;
+  entries?: number;
+  hours?: number;
+  warning?: string;
+  retainer?: RetainerUsage;
 }
 
 /** One or the other; both null clears the price. */
@@ -83,7 +117,9 @@ export const TREASURY_UI = process.env.NEXT_PUBLIC_TREASURY_UI_URL ?? 'https://b
 const base = (orgSlug: string, projectId: string) => `/api/v1/${orgSlug}/projects/${projectId}/billing`;
 
 export const billingApi = {
-  overview: (orgSlug: string, projectId: string) => apiClient.get<BillingOverview>(base(orgSlug, projectId)),
+  /** month (YYYY-MM) picks the retainer usage month; the server defaults to the current one. */
+  overview: (orgSlug: string, projectId: string, month?: string) =>
+    apiClient.get<BillingOverview>(month ? `${base(orgSlug, projectId)}?month=${encodeURIComponent(month)}` : base(orgSlug, projectId)),
   setMilestonePrice: (orgSlug: string, projectId: string, milestoneId: string, body: MilestonePriceInput) =>
     apiClient.put<MilestoneBilling>(`${base(orgSlug, projectId)}/milestones/${milestoneId}`, body),
   invoiceMilestone: (orgSlug: string, projectId: string, milestoneId: string) =>
@@ -91,5 +127,5 @@ export const billingApi = {
   invoiceTime: (orgSlug: string, projectId: string, body: { from: string; to: string }) =>
     apiClient.post<TimeInvoiceResult>(`${base(orgSlug, projectId)}/time-invoice`, body),
   invoiceRetainer: (orgSlug: string, projectId: string, body: { month: string }) =>
-    apiClient.post<{ invoice: Invoice }>(`${base(orgSlug, projectId)}/retainer-invoice`, body),
+    apiClient.post<RetainerInvoiceResult>(`${base(orgSlug, projectId)}/retainer-invoice`, body),
 };

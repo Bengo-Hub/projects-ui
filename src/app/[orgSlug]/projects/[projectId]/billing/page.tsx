@@ -17,18 +17,22 @@ import { PageHeader } from '@/components/common/page-header';
 import { ProjectNotFound } from '@/components/common/not-found-state';
 import { FeatureLocked } from '@/components/subscription/feature-locked';
 import { InvoiceBadge } from '@/components/billing/invoice-badge';
-import { useBillingOverview, useInvoiceMilestone, useInvoiceRetainer, useInvoiceTime } from '@/hooks/useBilling';
-import { useServicePermissions } from '@/hooks/usePermissions';
-import { TREASURY_UI, type BillingOverview, type BillingTerms, type Invoice, type MilestoneBilling } from '@/lib/api/billing';
+import { useBillingOverview, useInvoiceMilestone, useInvoiceRetainer, useInvoiceTime } from '@/hooks/useBilling';import { useServicePermissions } from '@/hooks/usePermissions';
+import { TREASURY_UI, type BillingOverview, type BillingTerms, type Invoice, type MilestoneBilling, type RetainerUsage } from '@/lib/api/billing';
 import { forbiddenKind, isNotFound } from '@/lib/api/errors';
 import { PERMS } from '@/lib/auth/permissions';
 import {
   billAmountOf,
+  defaultRetainerMonth,
+  hoursLabel,
   isLiveInvoice,
   lastMonthRange,
   milestoneInvoiceBlock,
   moneyOf,
   monthOf,
+  retainerCapacity,
+  retainerInvoiceBlock,
+  tracksRetainerHours,
   treasuryInvoiceUrl,
   validPeriod,
 } from '@/lib/billing/logic';
@@ -111,6 +115,7 @@ function TermsCard({ orgSlug, projectId, terms, canEditLink }: { orgSlug: string
                 <Figure label="Hours included" hint={terms.retainer_rollover ? 'Unused hours roll over' : 'Unused hours lapse'}>
                   {terms.retainer_hours != null ? `${terms.retainer_hours} h a month` : 'Not set'}
                 </Figure>
+                {moneyOf(terms.hourly_rate) > 0 && <Figure label="Rate over the allowance">{formatCurrency(moneyOf(terms.hourly_rate), cur)}</Figure>}
               </>
             )}
           </div>
@@ -295,14 +300,74 @@ function TimeSection({ orgSlug, projectId, overview, canManage }: { orgSlug: str
   );
 }
 
+/** One month of a retainer's hours: allowance, rollover, used, overage and its estimate. */
+function RetainerUsageCard({ orgSlug, usage, currency, hasRate }: { orgSlug: string; usage: RetainerUsage; currency: string; hasRate: boolean }) {
+  const { remaining, percent } = retainerCapacity(usage);
+  const over = usage.overage_hours > 0;
+  return (
+    <div className="space-y-3 rounded-md border p-3" data-testid="retainer-usage">
+      <div className="grid grid-cols-2 gap-4 text-sm md:grid-cols-5">
+        <Figure label="Allowance">{hoursLabel(usage.allowance_hours)}</Figure>
+        <Figure label="Rolled over" hint={usage.rollover_hours > 0 ? 'Unused last month' : undefined}>
+          {hoursLabel(usage.rollover_hours)}
+        </Figure>
+        <Figure label="Used" hint={over ? undefined : `${hoursLabel(remaining)} left`}>
+          {hoursLabel(usage.used_hours)}
+        </Figure>
+        <Figure label="Over the allowance">{hoursLabel(usage.overage_hours)}</Figure>
+        <Figure label="Overage estimate" hint={over && !hasRate ? 'No hourly rate set' : undefined}>
+          {usage.overage_estimate ? formatCurrency(moneyOf(usage.overage_estimate), currency) : '-'}
+        </Figure>
+      </div>
+      <div
+        className="h-2 w-full overflow-hidden rounded-full bg-muted"
+        role="progressbar"
+        aria-label="Hours used of the month's allowance"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+      >
+        <div className={`h-full ${over ? 'bg-destructive' : 'bg-primary'}`} style={{ width: `${percent}%` }} />
+      </div>
+      {usage.invoice ? (
+        <p className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Invoiced on</span>
+          <InvoiceLink orgSlug={orgSlug} invoice={usage.invoice} />
+          <InvoiceBadge invoice={usage.invoice} />
+        </p>
+      ) : (
+        <p className="text-xs text-muted-foreground">
+          {usage.month_ended
+            ? 'Not invoiced yet. The invoice adds the hours over the allowance at the hourly rate.'
+            : 'This month is still open; it can be invoiced once it is over.'}
+        </p>
+      )}
+      {usage.invoice && usage.unbilled_hours > 0 && (
+        <Notice testId="retainer-late-hours">
+          {hoursLabel(usage.unbilled_hours)} were approved after this month was invoiced and are not on its invoice. Add them to the draft in treasury, or void and invoice the month again.
+        </Notice>
+      )}
+      {usage.note && <Notice testId="retainer-note">{usage.note}</Notice>}
+    </div>
+  );
+}
+
 function RetainerSection({ orgSlug, projectId, overview, canManage }: { orgSlug: string; projectId: string; overview: BillingOverview; canManage: boolean }) {
   const { terms } = overview;
   const cur = terms.currency || 'KES';
-  const [current] = useState(() => monthOf(new Date()));
-  const [month, setMonth] = useState(current);
+  const tracked = tracksRetainerHours(terms);
+  const [today] = useState(() => new Date());
+  const current = monthOf(today);
+  const [month, setMonth] = useState(() => defaultRetainerMonth(today, tracked));
+  const [result, setResult] = useState<RetainerUsage | null>(null);
   const invoiceRetainer = useInvoiceRetainer(orgSlug, projectId);
-  const block = !terms.client_id ? 'Set the client on the contract first.' : moneyOf(terms.retainer_amount) <= 0 ? 'Set the monthly fee on the contract first.' : null;
-  const ok = /^\d{4}-\d{2}$/.test(month);
+  // The page's overview carries the current month; another month is read on its own.
+  const sameMonth = overview.retainer_usage?.month === month;
+  const other = useBillingOverview(orgSlug, projectId, tracked && !sameMonth && /^\d{4}-\d{2}$/.test(month), month);
+  const usage = sameMonth ? overview.retainer_usage : other.data?.retainer_usage?.month === month ? other.data.retainer_usage : undefined;
+  const unavailable = sameMonth ? overview.retainer_unavailable : other.data?.retainer_unavailable || other.isError;
+  const block = retainerInvoiceBlock(terms, month, today);
+  const hasRate = moneyOf(terms.hourly_rate) > 0;
 
   return (
     <Card>
@@ -313,26 +378,51 @@ function RetainerSection({ orgSlug, projectId, overview, canManage }: { orgSlug:
         <p className="text-sm text-muted-foreground">
           {moneyOf(terms.retainer_amount) > 0 ? `${formatCurrency(moneyOf(terms.retainer_amount), cur)} a month` : 'No monthly fee set'}
           {terms.retainer_hours != null ? `, ${terms.retainer_hours} hours included` : ''}
-          {terms.retainer_rollover ? '. Unused hours roll over.' : '.'}
+          {terms.retainer_rollover ? '. Unused hours roll over one month.' : '.'}
+          {tracked && (hasRate ? ` Hours over the allowance are billed at ${formatCurrency(moneyOf(terms.hourly_rate), cur)} an hour.` : ' Set an hourly rate on the contract to bill hours over the allowance.')}
         </p>
-        {canManage && (
+        {canManage || tracked ? (
           <form
             className="flex flex-col gap-3 sm:flex-row sm:items-end"
             onSubmit={(e) => {
               e.preventDefault();
-              if (ok && !block) invoiceRetainer.mutate(month);
+              if (block) return;
+              setResult(null);
+              invoiceRetainer.mutate(month, { onSuccess: (res) => setResult(res.retainer ?? null) });
             }}
           >
             <label className="block space-y-1 text-sm sm:w-56">
               <span className="text-xs text-muted-foreground">Month</span>
-              <input type="month" className={inputClass} value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Month" />
+              <input
+                type="month"
+                className={inputClass}
+                value={month}
+                onChange={(e) => {
+                  setMonth(e.target.value);
+                  setResult(null);
+                }}
+                aria-label="Month"
+              />
             </label>
-            <Button type="submit" className="h-11 sm:h-9" disabled={!ok || !!block || invoiceRetainer.isPending} title={block ?? undefined}>
-              {invoiceRetainer.isPending ? 'Creating...' : month === current ? 'Invoice this month' : 'Invoice that month'}
-            </Button>
+            {canManage && (
+              <Button type="submit" className="h-11 sm:h-9" disabled={!!block || invoiceRetainer.isPending} title={block ?? undefined}>
+                {invoiceRetainer.isPending ? 'Creating...' : month === current ? 'Invoice this month' : 'Invoice that month'}
+              </Button>
+            )}
           </form>
-        )}
+        ) : null}
         {canManage && block && <p className="text-xs text-muted-foreground">{block}</p>}
+        {tracked && usage && <RetainerUsageCard orgSlug={orgSlug} usage={usage} currency={cur} hasRate={hasRate} />}
+        {tracked && !usage && unavailable && (
+          <Notice testId="retainer-unavailable">ERP or treasury is not answering, so this month&apos;s hours cannot be shown right now.</Notice>
+        )}
+        {result && result.overage_billed && (
+          <p className="text-sm" data-testid="retainer-result">
+            The invoice includes {hoursLabel(result.overage_hours)} over the allowance
+            {result.overage_estimate ? ` (${formatCurrency(moneyOf(result.overage_estimate), cur)})` : ''}.
+          </p>
+        )}
+        {result?.note && <Notice testId="retainer-result-note">{result.note}</Notice>}
       </CardContent>
     </Card>
   );

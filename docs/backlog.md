@@ -119,7 +119,7 @@ Sprint 12 screens built 2026-11-16 (see plan.md, "Sprint 12"): task drawer, seve
 - Billing and profitability screens: released 2026-11-17 (plan.md, "Sprint 15"; projects-ui `3ed4ba7`, Playwright 115 passed). Still open:
   - VAT is per project (`tax_code` on the contract card) and empty by default, which invoices with no VAT. I could default it from a tenant setting once treasury exposes the tenant's VAT registration over S2S.
   - The Billing tab shows the latest invoices only, with a link to the full list in treasury; there is no paging on the tab.
-  - Retainer hours used against the allowance (and what rolls over) are not shown yet. projects-api does not send them.
+  - Retainer hours used against the allowance, rollover and overage: written 2026-11-17 on `feat/retainer-overage` (plan.md, "Retainer usage"), waiting for its build, tests and the projects-api and erp-api deploys. Left open: time approved after a month was invoiced is flagged on the card but not billed automatically.
   - The client rollup on the portfolio is not paged and cannot open a client's projects; a client filter on the By project view would do it.
   - The hourly rate is now set on the contract card, but there is no rate per person or per role.
   - Voiding or sending an invoice is done in treasury; the tab links there and refreshes on its next load.

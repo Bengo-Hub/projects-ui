@@ -337,6 +337,18 @@ node tests, build and Playwright (115 passed at phone and desktop); deployed and
   desktop, `e2e/billing.spec.ts` with `e2e/billing-mocks.ts` (milestone invoice, price by percent,
   time invoice with a warning, nothing to bill, retainer month, read only, the plan lock, the
   client rollup and the portal list). `signIn` in `e2e/qa-mocks.ts` now takes the plan features.
+- [ ] **Retainer usage (written 2026-11-17, branch `feat/retainer-overage`, not built yet).** For a
+  retainer with included hours the Retainer card opens on last month and shows its allowance,
+  hours rolled over, hours used (with a bar and what is left), hours over the allowance and their
+  estimate at the hourly rate, the month's invoice with its badge, and a notice for time approved
+  after the month was invoiced. The month picker reads any month's usage (`GET /billing?month=`).
+  A month that is not over cannot be invoiced (the button is disabled with the reason, matching
+  projects-api), and the invoice answer says how many hours over the allowance it billed or why it
+  did not. The contract card takes an hourly rate for retainers ("Hourly rate over the allowance"),
+  and the timesheet's billable switch shows on retainers with included hours, matching
+  projects-api's BillsHours. Tests: `node-tests/billing.test.ts` (default month, invoice block,
+  capacity bar, hour labels), `node-tests/time.test.ts` (billable on retainers) and two Playwright
+  cases in `e2e/billing.spec.ts` (last month's usage invoiced with the overage; this month blocked).
 
 ### Sprint 16: Planning depth (UI built 2026-11-17, against the deployed projects-api)
 

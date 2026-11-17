@@ -325,8 +325,13 @@ export function canSubmitWeek(week: Pick<TimeWeek, 'editable' | 'total' | 'statu
   return week.editable && week.total > 0 && week.status !== 'submitted' && week.status !== 'approved';
 }
 
-/** Only time and materials projects bill hours; the billable switch shows on those alone. */
+/**
+ * Time and materials projects bill hours, and so does a retainer with an hours allowance (its
+ * billable time counts against the allowance, and the hours over it are billed). The billable
+ * switch shows on those alone, matching projects-api's BillsHours.
+ */
 export function billsHours(metadata: Record<string, unknown> | undefined | null): boolean {
+  if (metadata?.billing_type === 'retainer') return typeof metadata.retainer_hours === 'number' && metadata.retainer_hours > 0;
   return metadata?.billing_type === 'time_and_materials';
 }
 

@@ -85,3 +85,29 @@ test('billing permissions: manage implies view, the project manager can bill', (
   assert.ok(perms.ROLE_PERMISSIONS.project_manager.includes('projects.billing.manage'));
   assert.equal(perms.ROLE_PERMISSIONS.viewer.includes('projects.billing.view'), false);
 });
+
+test('a retainer with included hours opens on last month and waits for the month to end', () => {
+  const today = new Date(2026, 10, 17);
+  const terms = { billing_type: 'retainer', retainer_hours: 20, retainer_amount: '80000.00', client_id: 'c1' };
+  assert.equal(b.tracksRetainerHours(terms), true);
+  assert.equal(b.tracksRetainerHours({ billing_type: 'retainer', retainer_hours: 0 }), false);
+  assert.equal(b.tracksRetainerHours({ billing_type: 'time_and_materials', retainer_hours: 20 }), false);
+  assert.equal(b.previousMonthOf(new Date(2027, 0, 5)), '2026-12');
+  assert.equal(b.defaultRetainerMonth(today, true), '2026-10');
+  assert.equal(b.defaultRetainerMonth(today, false), '2026-11');
+  assert.equal(b.retainerInvoiceBlock(terms, '2026-10', today), null);
+  assert.match(b.retainerInvoiceBlock(terms, '2026-11', today) ?? '', /once the month is over/);
+  assert.equal(b.retainerInvoiceBlock({ ...terms, retainer_hours: 0 }, '2026-12', today), null);
+  assert.match(b.retainerInvoiceBlock({ ...terms, client_id: '' }, '2026-10', today) ?? '', /client/);
+  assert.match(b.retainerInvoiceBlock({ ...terms, retainer_amount: '' }, '2026-10', today) ?? '', /monthly fee/);
+  assert.equal(b.retainerInvoiceBlock(terms, '', today), 'Pick a month.');
+});
+
+test('retainer usage fills the allowance plus rollover and caps the bar', () => {
+  assert.deepEqual(b.retainerCapacity({ allowance_hours: 20, rollover_hours: 4, used_hours: 18, overage_hours: 0 }), { capacity: 24, remaining: 6, percent: 75 });
+  assert.deepEqual(b.retainerCapacity({ allowance_hours: 20, rollover_hours: 0, used_hours: 26.5, overage_hours: 6.5 }), { capacity: 20, remaining: 0, percent: 100 });
+  assert.deepEqual(b.retainerCapacity({ allowance_hours: 0, rollover_hours: 0, used_hours: 0, overage_hours: 0 }), { capacity: 0, remaining: 0, percent: 0 });
+  assert.equal(b.hoursLabel(6.5), '6.5 h');
+  assert.equal(b.hoursLabel(20), '20 h');
+  assert.equal(b.hoursLabel(1.005), '1 h');
+});

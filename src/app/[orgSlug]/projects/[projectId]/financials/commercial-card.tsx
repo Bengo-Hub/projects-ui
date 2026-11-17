@@ -127,8 +127,8 @@ export function CommercialCard({
             {c.billing_type === 'fixed' && (
               <Figure label="Contract value">{c.contract_value != null ? formatCurrency(c.contract_value, currency) : 'Not set'}</Figure>
             )}
-            {c.billing_type === 'time_and_materials' && (
-              <Figure label="Hourly rate">{moneyOf(rates.hourlyRate) > 0 ? formatCurrency(moneyOf(rates.hourlyRate), currency) : 'Not set'}</Figure>
+            {(c.billing_type === 'time_and_materials' || (c.billing_type === 'retainer' && moneyOf(rates.hourlyRate) > 0)) && (
+              <Figure label={c.billing_type === 'retainer' ? 'Rate over the allowance' : 'Hourly rate'}>{moneyOf(rates.hourlyRate) > 0 ? formatCurrency(moneyOf(rates.hourlyRate), currency) : 'Not set'}</Figure>
             )}
             {c.billing_type === 'retainer' && (
               <Figure
@@ -224,7 +224,7 @@ function CommercialForm({
   const hoursNum = retainerHours.trim() === '' ? null : Number(retainerHours);
   const errors: string[] = [];
   if (billing === 'fixed' && valueNum != null && (Number.isNaN(valueNum) || valueNum < 0)) errors.push('Contract value must be zero or more.');
-  if (billing === 'time_and_materials' && hourlyRate.trim() !== '' && !validPrice(hourlyRate))
+  if ((billing === 'time_and_materials' || billing === 'retainer') && hourlyRate.trim() !== '' && !validPrice(hourlyRate))
     errors.push('The hourly rate must be above zero with at most two decimal places.');
   if (billing === 'retainer' && retainerAmount.trim() !== '' && !validPrice(retainerAmount))
     errors.push('The monthly fee must be above zero with at most two decimal places.');
@@ -240,7 +240,8 @@ function CommercialForm({
           metadata: {
             billing_type: billing || null,
             contract_value: billing === 'fixed' && valueNum != null ? valueNum : null,
-            hourly_rate: tm && hourlyRate.trim() !== '' ? hourlyRate.trim() : null,
+            // A retainer's rate prices the hours over its allowance.
+            hourly_rate: (tm || ret) && hourlyRate.trim() !== '' ? hourlyRate.trim() : null,
             retainer_amount: ret && retainerAmount.trim() !== '' ? retainerAmount.trim() : null,
             retainer_hours: ret && hoursNum != null ? hoursNum : null,
             retainer_rollover: ret ? rollover : null,
@@ -283,9 +284,9 @@ function CommercialForm({
             />
           </label>
         )}
-        {billing === 'time_and_materials' && (
+        {(billing === 'time_and_materials' || billing === 'retainer') && (
           <label className="space-y-1 text-sm">
-            <span className="text-xs text-muted-foreground">Hourly rate</span>
+            <span className="text-xs text-muted-foreground">{billing === 'retainer' ? 'Hourly rate over the allowance' : 'Hourly rate'}</span>
             <input
               type="text"
               inputMode="decimal"

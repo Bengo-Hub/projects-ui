@@ -51,6 +51,9 @@ export interface BillingState {
   invoiceCalls: string[];
   timeCalls: Record<string, unknown>[];
   retainerCalls: Record<string, unknown>[];
+  /** Retainer invoices by month, and the usage months the overview was asked for. */
+  retainerInvoices: Record<string, BillingInvoice>;
+  usageMonths: string[];
   /** The next time invoice answers 422 nothing_to_bill. */
   nothingToBill: boolean;
 }
@@ -97,6 +100,8 @@ export function freshBilling(over: Partial<BillingState> = {}): BillingState {
     invoiceCalls: [],
     timeCalls: [],
     retainerCalls: [],
+    retainerInvoices: {},
+    usageMonths: [],
     nothingToBill: false,
     ...over,
   };
@@ -106,21 +111,58 @@ function terms(s: BillingState) {
   const base = { billing_type: s.billingType, currency: 'KES', retainer_rollover: false, client_id: CLIENT_CONTACT, client_name: 'Riverside Health' };
   if (s.billingType === 'fixed') return { ...base, contract_value: CONTRACT };
   if (s.billingType === 'time_and_materials') return { ...base, hourly_rate: '2500.00' };
-  if (s.billingType === 'retainer') return { ...base, retainer_amount: '80000.00', retainer_hours: 20, retainer_rollover: true };
+  if (s.billingType === 'retainer') return { ...base, retainer_amount: '80000.00', retainer_hours: 20, retainer_rollover: true, hourly_rate: '2500.00' };
   return base;
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** This month as YYYY-MM, as the server defaults the usage month. */
+export function currentMonth(today = new Date()): string {
+  return `${today.getFullYear()}-${pad(today.getMonth() + 1)}`;
+}
+
+/** Last month as YYYY-MM, the month a retainer with included hours opens on. */
+export function lastMonth(today = new Date()): string {
+  const d = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+}
+
+/**
+ * A retainer month's usage: last month used 30.5 of 20 plus 4 rolled over (6.5 over, 16250 at the
+ * rate), this month 8 so far.
+ */
+function retainerUsage(s: BillingState, month: string) {
+  const ended = month < currentMonth();
+  const used = ended ? 30.5 : 8;
+  const overage = ended ? 6.5 : 0;
+  return {
+    month,
+    allowance_hours: 20,
+    rollover_hours: ended ? 4 : 0,
+    used_hours: used,
+    overage_hours: overage,
+    ...(overage > 0 ? { overage_estimate: '16250.00' } : {}),
+    unbilled_hours: s.retainerInvoices[month] ? 0 : used,
+    month_ended: ended,
+    ...(s.retainerInvoices[month] ? { invoice: s.retainerInvoices[month] } : {}),
+  };
 }
 
 export async function mockBillingApi(page: Page, s: BillingState) {
   const p = `/api/v1/${ORG}/projects/${PROJECT_ID}`;
   await page.route(new RegExp(`${p}/milestones$`), (r) => json(r, { data: teamMilestones() }));
-  await page.route(new RegExp(`${p}/billing$`), (r) => {
+  await page.route(new RegExp(`${p}/billing(\\?.*)?$`), (r) => {
     s.overviewCalls++;
+    const asked = new URL(r.request().url()).searchParams.get('month');
+    if (asked) s.usageMonths.push(asked);
     return json(r, {
       terms: terms(s),
       milestones: s.milestones,
       invoices: s.invoices,
       invoices_total: s.invoices.length,
       ...(s.billingType === 'time_and_materials' ? { unbilled_hours: 12.5, unbilled_estimate: '31250.00' } : {}),
+      ...(s.billingType === 'retainer' ? { retainer_usage: retainerUsage(s, asked ?? currentMonth()) } : {}),
       treasury_unavailable: false,
       erp_unavailable: false,
     });
@@ -158,9 +200,11 @@ export async function mockBillingApi(page: Page, s: BillingState) {
   await page.route(new RegExp(`${p}/billing/retainer-invoice$`), (r) => {
     const body = r.request().postDataJSON() as Record<string, unknown>;
     s.retainerCalls.push(body);
-    const inv = invoice(s.invoices.length + 1, { total_amount: '80000.00', amount_due: '80000.00', reference_type: 'project_retainer' });
+    // 80000 fee plus 6.5 hours over the allowance at 2500.
+    const inv = invoice(s.invoices.length + 1, { total_amount: '96250.00', amount_due: '96250.00', reference_type: 'project_retainer' });
     s.invoices.unshift(inv);
-    return json(r, { invoice: inv });
+    s.retainerInvoices[String(body.month)] = inv;
+    return json(r, { invoice: inv, entries: 4, hours: 30.5, retainer: { ...retainerUsage(s, String(body.month)), overage_billed: true } });
   });
 }
 
