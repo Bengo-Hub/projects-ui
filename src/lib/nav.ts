@@ -1,4 +1,4 @@
-import { ClipboardCheck, Clock, FileText, FolderKanban, KeyRound, LayoutDashboard, ListTodo, PieChart, ShieldCheck, Stamp, Users, UsersRound, type LucideIcon } from 'lucide-react';
+import { CalendarDays, ClipboardCheck, Clock, FileText, FolderKanban, KeyRound, LayoutDashboard, ListTodo, PieChart, ShieldCheck, Stamp, Users, UsersRound, type LucideIcon } from 'lucide-react';
 import { PERMS } from '@/lib/auth/permissions';
 
 export interface NavItem {
@@ -59,6 +59,7 @@ export const NAV: NavGroup[] = [
     items: [
       { label: 'Team', path: '/settings/team', icon: UsersRound, permission: [PERMS.rbacManage] },
       { label: 'Roles and access', path: '/settings/roles', icon: ShieldCheck, permission: [PERMS.rbacManage] },
+      { label: 'Calendars', path: '/settings/calendars', icon: CalendarDays, subFeature: 'task_tracking', permission: [PERMS.integrationsView] },
     ],
   },
   {

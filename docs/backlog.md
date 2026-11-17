@@ -32,6 +32,13 @@ Still open:
 - ~~The tenders list loads one page of 20; it needs Show more like tasks.~~ Done 2026-11-17 with
   server search and sort (plan.md, "Tenders: API sprints 1 and 2").
 
+## Calendars, sprint 9 (written 2026-11-17)
+
+Built: the Calendars settings page and the `/calendars/callback` page (see `docs/plan.md`, Sprint 9).
+Open: the Meet or Teams button on tender meetings, the admin list of calendar connections, and the
+Playwright and node runs. Switched on only once the OAuth credentials are added (projects-api
+`docs/sprints/sprint-9-external-integrations.md`).
+
 ## Tenders (built 2026-11-17)
 
 The sections, submissions, documents, go/no-go, outcome, conversion, bid budget and tender edit screens are built

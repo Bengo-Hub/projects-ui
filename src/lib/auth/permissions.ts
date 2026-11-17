@@ -76,6 +76,9 @@ export const PERMS = {
   templatesDelete: 'projects.templates.delete',
   automationView: 'projects.automation.view',
   automationManage: 'projects.automation.manage',
+  // Sprint 9 calendars: view is my own calendar (self service), manage is everyone's connection.
+  integrationsView: 'projects.integrations.view',
+  integrationsManage: 'projects.integrations.manage',
 } as const;
 
 export type PermissionCode = (typeof PERMS)[keyof typeof PERMS];
@@ -142,6 +145,8 @@ export const PERMISSION_NAMES: Record<PermissionCode, string> = {
   'projects.templates.delete': 'Delete project templates',
   'projects.automation.view': 'View automation rules',
   'projects.automation.manage': 'Manage status rules and automations',
+  'projects.integrations.view': 'Connect my own calendar',
+  'projects.integrations.manage': "Manage everyone's calendar connections",
 };
 
 export const ALL_PERMISSIONS = Object.values(PERMS) as PermissionCode[];
@@ -228,6 +233,8 @@ const VIEWER: string[] = [
   PERMS.projectsView, PERMS.tasksView, PERMS.milestonesView, PERMS.membersView, PERMS.commentsView, PERMS.tendersView, PERMS.qaView,
   PERMS.baselinesView, PERMS.risksView, PERMS.changeRequestsView,
 ];
+// Sprint 9: every staff role connects their own calendar (projects-api roles.go init).
+for (const role of [PROJECT_MANAGER, MEMBER, VIEWER]) role.push(PERMS.integrationsView);
 
 export const ROLE_PERMISSIONS: Record<string, string[]> = {
   projects_admin: ALL_PERMISSIONS,

@@ -545,6 +545,32 @@ Still open:
 - [ ] Meeting platform links (sprint 9) and the notices to assignees, reviewers and the committee
   (the events exist; the notifications consumers are a follow up in notifications-api).
 
+### Sprint 9: Calendars (written 2026-11-17, switched off)
+
+Settings, Calendars (`/{org}/settings/calendars`, `projects.integrations.view`, the `task_tracking`
+feature): one card per provider, Google Calendar and Microsoft 365. A provider that is not set up
+says so and has no button; the others connect, show the account, the last sync and any problem,
+and let me choose what syncs (tasks assigned to me, milestones of projects I own or manage, all my
+projects or chosen ones, the time zone), sync now, and disconnect with or without removing the
+events. A connection the provider stopped accepting asks to connect again.
+
+The OAuth redirect is the fixed page `/calendars/callback` (registered on both OAuth apps). It
+holds no session: it reads the code and state, finds the organisation that started the connect
+(kept in this tab's session storage, else the signed-in person's own), and forwards to that
+organisation's Calendars page, which posts them to the API signed in. Only an https consent page
+is opened. The API side is projects-api `docs/api.md`, "Calendars".
+
+Tests written, not run yet: `node-tests/calendars.test.ts` (card states, the sync summary, the
+callback forwarding and its slug check, error words) and `e2e/calendars.spec.ts` with
+`e2e/calendars-mocks.ts` (not set up, connect, the callback completing once, a refused and a
+declined sign in, settings and disconnect, reauthorisation).
+
+- [ ] Type check, lint, node tests, build and the Playwright run (main session).
+- [ ] The Meet or Teams button on a tender meeting (the API route
+  `POST /calendars/{provider}/tender-meetings/{meetingID}` is there).
+- [ ] An admin list of the organisation's calendar connections (`projects.integrations.manage`,
+  `GET /integrations/calendars/connections`).
+
 ### Sprint 1: Foundation & SSO
 - [x] Project scaffolding with Next.js 15.
 - [x] SSO integration with `auth-ui`.
