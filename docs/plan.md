@@ -541,9 +541,36 @@ Still open:
 
 - [ ] Type check, lint, node tests, build and the Playwright run for this work (waiting for the
   shared build slot).
-- [ ] My sections across tenders. The API lists sections per tender only.
 - [ ] Meeting platform links (sprint 9) and the notices to assignees, reviewers and the committee
   (the events exist; the notifications consumers are a follow up in notifications-api).
+
+### Tenders: the leftovers (written 2026-11-17, branch `feat/tender-leftovers`)
+
+Written, not yet type checked, built or run; the main session runs them. The pure rules sit in
+`src/lib/tenders/leftovers.ts`, the calls in `src/lib/api/tender-leftovers.ts`, the hooks in
+`src/hooks/useTenderLeftovers.ts` and the types in `src/types/tender-leftovers.ts` (kept apart from
+`types/index.ts`).
+
+- [x] **Evaluations** (API sprint 1, US-1.5). The form takes the four area scores (the overall
+  score defaults to their average), a recommendation, a SWOT (one line per item) and, on a voting
+  seat, a vote; observers see why they cannot vote. Save draft keeps it private and editable
+  (the dialog starts from the draft by its key, no effect); Submit and lock locks it. A committee
+  member evaluates with tenders.view; a tender manager may evaluate without a seat. The page shows
+  the committee's votes, recommendations and area averages.
+- [x] **Compiled bid** (US-1.9). On the sections page: Preview (the shared PdfPreview), Compile
+  (the next version lands in the tender's documents) and the ready to submit mark, for tender
+  managers. Sections not approved are left out and counted.
+- [x] **My sections** (US-1.7). `/{org}/tenders/my-sections`, linked from the tenders list: the
+  sections I write or review across tenders, soonest due first, open only by default, filtered by
+  role, Show more paging; a row opens the tender's sections.
+- [x] **Charter and stakeholders** (API sprint 2, US-2.2 and US-2.3). Two project tabs. The charter
+  shows the current version, edits make the next one (a stale edit is reported, not overwritten)
+  and earlier versions open read only. The register lists people with influence, interest and the
+  engagement they need, filters by kind, and adds, edits and removes people (an internal person
+  is picked with the staff picker).
+- [x] Tests: `node-tests/tender-leftovers.test.ts` and `e2e/tender-leftovers.spec.ts` with
+  `e2e/tender-leftovers-mocks.ts` at phone and desktop.
+- [ ] Type check, lint, node tests, build and the Playwright run for this work.
 
 ### Sprint 1: Foundation & SSO
 - [x] Project scaffolding with Next.js 15.

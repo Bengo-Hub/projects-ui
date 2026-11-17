@@ -95,6 +95,9 @@ export default function ProjectDetailPage() {
     // Planning depth (sprint 16). Risks and changes are on every plan; automation needs
     // project_automation, so a missing feature locks the tab.
     { href: `/${orgSlug}/projects/${projectId}/risks`, label: 'Risks', perm: PERMS.risksView },
+    // Kickoff (sprint 2): drafted when a won tender becomes the project, edited here.
+    { href: `/${orgSlug}/projects/${projectId}/charter`, label: 'Charter', perm: PERMS.projectsView },
+    { href: `/${orgSlug}/projects/${projectId}/stakeholders`, label: 'Stakeholders', perm: PERMS.projectsView },
     { href: `/${orgSlug}/projects/${projectId}/changes`, label: 'Changes', perm: [PERMS.changeRequestsView, PERMS.changeApprovals] },
     {
       href: `/${orgSlug}/projects/${projectId}/automation`,

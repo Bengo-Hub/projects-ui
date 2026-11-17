@@ -10,7 +10,7 @@ import { formatCurrency, formatDate } from '@bengo-hub/shared-ui-lib/format';
 import { useTenderPages, useTenderMetrics, useCreateTender } from '@/hooks/useTenders';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { PageLoading } from '@/components/ui/loading';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/common/page-header';
@@ -218,12 +218,17 @@ export default function TendersPage() {
         subtitle={`${list.total} ${filtered ? 'matching' : 'total'} tenders`}
         className="mb-0"
         actions={
-          canAdd ? (
-            <Button onClick={() => setShowCreate(true)} size="sm" className="h-11 sm:h-9">
-              <Plus className="h-4 w-4" />
-              New tender
-            </Button>
-          ) : undefined
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/${orgSlug}/tenders/my-sections`} className={buttonVariants({ variant: 'outline', size: 'sm', className: 'h-11 sm:h-9' })}>
+              My sections
+            </Link>
+            {canAdd && (
+              <Button onClick={() => setShowCreate(true)} size="sm" className="h-11 sm:h-9">
+                <Plus className="h-4 w-4" />
+                New tender
+              </Button>
+            )}
+          </div>
         }
       />
 

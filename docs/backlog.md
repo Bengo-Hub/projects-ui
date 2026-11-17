@@ -35,10 +35,14 @@ Still open:
 ## Tenders (built 2026-11-17)
 
 The sections, submissions, documents, go/no-go, outcome, conversion, bid budget and tender edit screens are built
-(plan.md, "Tenders: API sprints 1 and 2"). Still open:
+(plan.md, "Tenders: API sprints 1 and 2"). The evaluation drafts with SWOT and votes, the compiled
+bid, "my sections" and the project charter and stakeholder register are written on branch
+`feat/tender-leftovers` (plan.md, "Tenders: the leftovers"), waiting for their type check, build and
+test run. Still open:
 
-- A "my sections" view across tenders (needs a projects-api route).
 - Notices to section assignees and reviewers, committee members and on award (notifications-api consumers).
+- A "My sections" entry in the sidebar (today a link on the tenders list; `lib/nav.ts` is shared
+  with other branches right now).
 
 ## Security
 

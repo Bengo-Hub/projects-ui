@@ -11,6 +11,7 @@ import { ConfirmDialog } from '@/components/common/confirm-dialog';
 import { StaffPicker } from '@/components/common/staff-picker';
 import { CountRow } from '@/components/common/list-parts';
 import { TenderNav } from '@/components/tenders/tender-nav';
+import { CompiledBidCard } from '@/components/tenders/compiled-bid-card';
 import { QADialog } from '@/components/qa/qa-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -301,6 +302,16 @@ export default function TenderSectionsPage() {
             { label: 'In review', value: summary.by_status.in_review ?? 0 },
             { label: 'Ready to submit', value: summary.ready ? 'Yes' : 'Not yet' },
           ]}
+        />
+      )}
+      {summary && summary.total > 0 && (
+        <CompiledBidCard
+          orgSlug={orgSlug}
+          tender={tender.data}
+          approved={summary.by_status.approved ?? 0}
+          pending={summary.total - (summary.by_status.approved ?? 0)}
+          canManage={canManage}
+          open={open}
         />
       )}
       {rows.length === 0 ? (
