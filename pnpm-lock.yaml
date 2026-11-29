@@ -15,8 +15,8 @@ importers:
   .:
     dependencies:
       '@bengo-hub/shared-ui-lib':
-        specifier: github:Bengo-Hub/shared-ui-lib#v0.1.160
-        version: https://codeload.github.com/Bengo-Hub/shared-ui-lib/tar.gz/f63555913a85b79599a38f7918d698683dcdd8e2(@floating-ui/dom@1.7.6)(@tanstack/react-query@5.100.11(react@19.3.0))(@tiptap/core@3.32.0(@tiptap/pm@3.32.0))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(lucide-react@0.511.0(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+        specifier: github:Bengo-Hub/shared-ui-lib#v0.1.161
+        version: https://codeload.github.com/Bengo-Hub/shared-ui-lib/tar.gz/0330fec528574698759b8b34e23ea3f3ae384b53(@floating-ui/dom@1.7.6)(@tanstack/react-query@5.100.11(react@19.3.0))(@tiptap/core@3.32.0(@tiptap/pm@3.32.0))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(lucide-react@0.511.0(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@dnd-kit/core':
         specifier: 6.3.1
         version: 6.3.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -197,9 +197,9 @@ packages:
     resolution: {integrity: sha512-Vj1jF3cPfxg7OAfoI7QnVKLoILlm2JF9pnVHrX8qx7AHMiYWT+NDAA7jChlNgRS4WTLc/fD1lXLmPixluj+3Gg==}
     engines: {node: '>=6.9.0'}
 
-  '@bengo-hub/shared-ui-lib@https://codeload.github.com/Bengo-Hub/shared-ui-lib/tar.gz/f63555913a85b79599a38f7918d698683dcdd8e2':
-    resolution: {gitHosted: true, tarball: https://codeload.github.com/Bengo-Hub/shared-ui-lib/tar.gz/f63555913a85b79599a38f7918d698683dcdd8e2}
-    version: 0.1.160
+  '@bengo-hub/shared-ui-lib@https://codeload.github.com/Bengo-Hub/shared-ui-lib/tar.gz/0330fec528574698759b8b34e23ea3f3ae384b53':
+    resolution: {gitHosted: true, integrity: sha512-cNS96hrcB3znGQ1/Y641u3lHjfljUXe4At0UJyj5I2Je2DQ3kPdkLC72bI8W+aTzyYxCi9Wp2JxtRhZHtvjpZA==, tarball: https://codeload.github.com/Bengo-Hub/shared-ui-lib/tar.gz/0330fec528574698759b8b34e23ea3f3ae384b53}
+    version: 0.1.161
     peerDependencies:
       '@tanstack/react-query': '>=5.0.0'
       lucide-react: '>=0.400.0'
@@ -3227,7 +3227,7 @@ snapshots:
       '@babel/helper-string-parser': 7.29.7
       '@babel/helper-validator-identifier': 7.29.7
 
-  '@bengo-hub/shared-ui-lib@https://codeload.github.com/Bengo-Hub/shared-ui-lib/tar.gz/f63555913a85b79599a38f7918d698683dcdd8e2(@floating-ui/dom@1.7.6)(@tanstack/react-query@5.100.11(react@19.3.0))(@tiptap/core@3.32.0(@tiptap/pm@3.32.0))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(lucide-react@0.511.0(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
+  '@bengo-hub/shared-ui-lib@https://codeload.github.com/Bengo-Hub/shared-ui-lib/tar.gz/0330fec528574698759b8b34e23ea3f3ae384b53(@floating-ui/dom@1.7.6)(@tanstack/react-query@5.100.11(react@19.3.0))(@tiptap/core@3.32.0(@tiptap/pm@3.32.0))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(lucide-react@0.511.0(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
       '@tiptap/extension-link': 3.32.0(@tiptap/core@3.32.0(@tiptap/pm@3.32.0))(@tiptap/pm@3.32.0)
       '@tiptap/extension-mention': 3.30.2(@tiptap/core@3.32.0(@tiptap/pm@3.32.0))(@tiptap/pm@3.32.0)(@tiptap/suggestion@3.30.2(@floating-ui/dom@1.7.6)(@tiptap/core@3.32.0(@tiptap/pm@3.32.0))(@tiptap/pm@3.32.0))
