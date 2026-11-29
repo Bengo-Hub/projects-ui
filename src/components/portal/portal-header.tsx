@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { LogOut } from 'lucide-react';
-import { MediaImage } from '@bengo-hub/shared-ui-lib/media';
+import { TenantLogo } from '@bengo-hub/shared-ui-lib/navigation';
 import { useTenantBranding } from '@bengo-hub/shared-ui-lib/tenant';
 import { portalBase } from '@/lib/portal/logic';
 import { usePortalAuthStore } from '@/store/portal-auth';
@@ -19,13 +19,7 @@ export function PortalHeader({ orgSlug }: { orgSlug: string }) {
     <header className="sticky top-0 z-30 border-b border-border bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur">
       <div className="mx-auto flex h-14 w-full max-w-3xl items-center gap-3 px-4">
         <Link href={portalBase(orgSlug)} className="flex min-w-0 flex-1 items-center gap-3" data-testid="portal-brand">
-          {tenant?.logoUrl ? (
-            <MediaImage src={tenant.logoUrl} displayWidth={64} loading="eager" alt="" className="h-8 w-8 shrink-0 rounded-md object-contain" />
-          ) : (
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-primary text-sm font-semibold text-primary-foreground" aria-hidden>
-              {firm.slice(0, 1).toUpperCase()}
-            </span>
-          )}
+          <TenantLogo size="topnav" name={firm} logoUrl={tenant?.logoUrl} darkLogoUrl={tenant?.logoDarkUrl} showName={false} priority className="shrink-0" />
           <span className="min-w-0">
             <span className="block truncate font-display text-base font-semibold">{firm}</span>
             <span className="block truncate text-[11px] text-muted-foreground">Client portal</span>

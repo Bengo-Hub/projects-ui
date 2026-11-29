@@ -25,7 +25,7 @@ test('the landing lists the shared projects with progress, in the firm-branded p
   // The progress comes with the list: no card asks for its own summary.
   expect(s.summaryCalls).toBe(0);
   await expect(page.getByTestId('verify-email-banner')).toHaveCount(0);
-  await expect(page.getByTestId('desktop-sidebar')).toHaveCount(0);
+  await expect(page.locator('#app-sidebar')).toHaveCount(0);
   await expect(page.getByTestId('mobile-bottom-nav')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
 });

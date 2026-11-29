@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { MobileBottomNav, type MobileNavTab } from '@bengo-hub/shared-ui-lib/navigation';
 import { PlanServiceLock } from '@bengo-hub/shared-ui-lib/subscription';
 import { useAuthStore } from '@/store/auth';
-import Sidebar, { useNavFeatures, useVisibleNav } from '@/components/layout/sidebar';
+import Sidebar, { SIDEBAR_ID, useNavFeatures, useVisibleNav } from '@/components/layout/sidebar';
 import Header from '@/components/layout/header';
 import { PlatformScopeGuard } from '@/components/layout/platform-scope-guard';
 import { SubscriptionBanner } from '@/components/subscription/subscription-banner';
@@ -57,7 +57,6 @@ export function ConsoleShell({ orgSlug, children }: { orgSlug: string; children:
   const [drawer, setDrawer] = useState(false);
   const groups = useVisibleNav();
   const enabled = useNavFeatures();
-  const toggle = () => writeCollapsed(!collapsed);
 
   const base = `/${orgSlug}`;
   const sub = pathname.slice(base.length) || '/';
@@ -79,9 +78,9 @@ export function ConsoleShell({ orgSlug, children }: { orgSlug: string; children:
     <>
       <PlatformScopeGuard />
       <div className="fixed inset-0 flex overflow-hidden bg-background">
-        <Sidebar orgSlug={orgSlug} collapsed={collapsed} onToggle={toggle} mobileOpen={drawer} onMobileOpenChange={setDrawer} />
+        <Sidebar orgSlug={orgSlug} collapsed={collapsed} onCollapsedChange={writeCollapsed} mobileOpen={drawer} onMobileOpenChange={setDrawer} />
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-          <Header orgSlug={orgSlug} title={item?.label} onMenu={() => setDrawer(true)} />
+          <Header orgSlug={orgSlug} title={item?.label} menuControls={SIDEBAR_ID} onMenu={() => setDrawer(true)} />
           <OfflineQueueBar userId={userId} />
           <SubscriptionBanner />
           <VerifyEmailPrompt />

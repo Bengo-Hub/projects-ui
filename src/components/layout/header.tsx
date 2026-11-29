@@ -28,10 +28,12 @@ interface HeaderProps {
   orgSlug: string;
   /** Page name shown on phones, where the sidebar is hidden. */
   title?: string;
+  /** Id of the sidebar drawer the menu button opens. */
+  menuControls?: string;
   onMenu: () => void;
 }
 
-export default function Header({ orgSlug, title, onMenu }: HeaderProps) {
+export default function Header({ orgSlug, title, menuControls, onMenu }: HeaderProps) {
   const { user, logout, session } = useAuthStore();
   const [profileOpen, setProfileOpen] = useState(false);
   const name = user?.email?.split('@')[0] ?? 'Account';
@@ -52,6 +54,7 @@ export default function Header({ orgSlug, title, onMenu }: HeaderProps) {
         type="button"
         onClick={onMenu}
         aria-label="Open menu"
+        aria-controls={menuControls}
         className="grid h-10 w-10 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-accent-foreground lg:hidden"
       >
         <Menu className="h-5 w-5" aria-hidden />

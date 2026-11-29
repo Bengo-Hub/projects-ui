@@ -238,9 +238,9 @@ test('Team sits next to Roles and access in the menu for role managers only', as
   await page.goto(`/${ORG}/dashboard`);
   if (testInfo.project.name === 'phone') {
     await page.getByTestId('mobile-bottom-nav').locator('nav').getByRole('button', { name: 'More' }).click();
-    await expect(page.getByRole('dialog').getByRole('link', { name: 'Team', exact: true })).toBeVisible();
+    await expect(page.locator('#app-sidebar').getByRole('link', { name: 'Team', exact: true })).toBeVisible();
   } else {
-    await expect(page.getByTestId('desktop-sidebar').getByRole('link', { name: 'Team', exact: true })).toBeVisible();
+    await expect(page.locator('#app-sidebar').getByRole('link', { name: 'Team', exact: true })).toBeVisible();
   }
 });
 

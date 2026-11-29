@@ -11,14 +11,15 @@ test('the shell fits the viewport: bottom bar on phones, sidebar on desktop', as
   await page.goto(`/${ORG}/dashboard`);
 
   const bottomNav = page.getByTestId('mobile-bottom-nav').locator('nav');
-  const sidebar = page.getByTestId('desktop-sidebar');
+  // The shared AppSidebar: sticky beside the page from 1024 px, a closed drawer below that.
+  const sidebar = page.locator('#app-sidebar');
 
   if (testInfo.project.name === 'phone') {
     await expect(bottomNav).toBeVisible();
     await expect(sidebar).toBeHidden();
     // "More" opens the drawer with the full menu.
     await bottomNav.getByRole('button', { name: 'More' }).click();
-    await expect(page.getByRole('dialog').getByRole('link', { name: 'Dashboard' })).toBeVisible();
+    await expect(sidebar.getByRole('link', { name: 'Dashboard' })).toBeVisible();
     // Nothing on the page scrolls sideways.
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
