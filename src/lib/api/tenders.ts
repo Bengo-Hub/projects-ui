@@ -74,6 +74,9 @@ export interface OutcomeInput {
   award_date?: string;
   award_value?: number;
   contract_reference?: string;
+  lpo_number?: string;
+  lpo_date?: string;
+  lpo_document_url?: string;
   contract_start?: string;
   contract_end?: string;
   loss_reason?: string;

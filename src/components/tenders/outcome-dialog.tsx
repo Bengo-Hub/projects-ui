@@ -17,6 +17,9 @@ export function OutcomeDialog({ orgSlug, tender, onClose }: { orgSlug: string; t
     award_value: tender.estimated_value != null ? String(tender.estimated_value) : '',
     award_date: '',
     contract_reference: '',
+    lpo_number: '',
+    lpo_date: '',
+    lpo_document_url: '',
     contract_start: '',
     contract_end: '',
     loss_reason: '',
@@ -33,7 +36,9 @@ export function OutcomeDialog({ orgSlug, tender, onClose }: { orgSlug: string; t
       ? 'Say why the tender was lost.'
       : f.contract_start && f.contract_end && f.contract_end < f.contract_start
         ? 'The contract ends before it starts.'
-        : null;
+        : outcome === 'won' && f.lpo_document_url.trim() && !f.lpo_document_url.trim().startsWith('https://')
+          ? 'The LPO link must start with https://.'
+          : null;
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -45,6 +50,9 @@ export function OutcomeDialog({ orgSlug, tender, onClose }: { orgSlug: string; t
       if (f.award_value) body.award_value = Number(f.award_value);
       if (f.award_date) body.award_date = f.award_date;
       if (f.contract_reference.trim()) body.contract_reference = f.contract_reference.trim();
+      if (f.lpo_number.trim()) body.lpo_number = f.lpo_number.trim();
+      if (f.lpo_date) body.lpo_date = f.lpo_date;
+      if (f.lpo_document_url.trim()) body.lpo_document_url = f.lpo_document_url.trim();
       if (f.contract_start) body.contract_start = f.contract_start;
       if (f.contract_end) body.contract_end = f.contract_end;
     } else {
@@ -85,6 +93,9 @@ export function OutcomeDialog({ orgSlug, tender, onClose }: { orgSlug: string; t
             {field('award_date', 'Award date', 'date')}
             {field('contract_reference', 'Contract reference')}
             <span className="hidden sm:block" />
+            {field('lpo_number', 'LPO number')}
+            {field('lpo_date', 'LPO date', 'date')}
+            <div className="sm:col-span-2">{field('lpo_document_url', 'LPO document link', 'url')}</div>
             {field('contract_start', 'Contract starts', 'date')}
             {field('contract_end', 'Contract ends', 'date')}
           </div>

@@ -106,6 +106,20 @@ export function OutcomeSummary({ tender }: { tender: Tender }) {
           <>
             {o.award_value != null && <p>Award {formatCurrency(o.award_value, tender.currency || 'KES')}{o.award_date ? `, ${formatDate(o.award_date)}` : ''}</p>}
             {o.contract_reference && <p>Contract {o.contract_reference}</p>}
+            {o.lpo_number && (
+              <p>
+                LPO {o.lpo_number}
+                {o.lpo_date ? `, ${formatDate(o.lpo_date)}` : ''}
+                {o.lpo_document_url && (
+                  <>
+                    {' '}
+                    <a href={o.lpo_document_url} target="_blank" rel="noopener noreferrer" className="text-primary underline">
+                      View
+                    </a>
+                  </>
+                )}
+              </p>
+            )}
             {(o.contract_start || o.contract_end) && (
               <p className="text-muted-foreground">
                 {o.contract_start ? formatDate(o.contract_start) : '?'} to {o.contract_end ? formatDate(o.contract_end) : '?'}

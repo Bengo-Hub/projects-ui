@@ -232,6 +232,9 @@ export interface TenderOutcome {
   award_value?: number;
   award_date?: string;
   contract_reference?: string;
+  lpo_number?: string;
+  lpo_date?: string;
+  lpo_document_url?: string;
   contract_start?: string;
   contract_end?: string;
   loss_reason?: string;
