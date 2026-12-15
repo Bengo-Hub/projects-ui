@@ -75,6 +75,8 @@ test('a section in review is approved', async ({ page, context, baseURL }) => {
   const s = await setup(page, context, baseURL!, { status: 'preparing' });
   await page.goto(`${tenderUrl}/sections`);
   await button(page, 'Approve Technical proposal').click();
+  await expect(page.getByText('Your saved signature will be attached to this approval.')).toBeVisible();
+  await page.getByTestId('approve-signature-confirm').click();
   await expect.poll(() => s.reviews.map((x) => `${x.id}:${x.action}`)).toContain(`${SEC_REVIEW}:approve`);
 });
 

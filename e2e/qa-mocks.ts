@@ -15,6 +15,9 @@ export const criteria = [
   { id: C2, area_code: 'REG', title: 'Guest sees the gift list', subject_kind: 'none', weight: 'should', sort_order: 20 },
 ];
 
+/** A 1x1 transparent PNG standing in for a saved signature. */
+const SIGNATURE_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+
 export function json(route: Route, body: unknown, status = 200) {
   return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 }
@@ -175,6 +178,14 @@ export async function mockTenantApi(page: Page, s: TenantState, user: Awaited<Re
   await page.route(/\/api\/v1\//, (r) => json(r, { data: [], total: 0, limit: 20, page: 1, hasMore: false }));
   // Step one of the profile: the SSO identity (auth-api). Step two: the projects service profile.
   await page.route(/\/api\/v1\/auth\/me$/, (r) => json(r, user));
+  // The saved signature (auth-api): one exists, so the ask-once prompt never covers a page and
+  // approve dialogs show "will be attached".
+  await page.route(/\/api\/v1\/auth\/me\/signature(\?.*)?$/, (r) =>
+    json(r, { exists: true, version: 'sig-v1', updated_at: '2026-12-14T08:00:00Z' }),
+  );
+  await page.route(/\/api\/v1\/auth\/me\/signature\/image(\?.*)?$/, (r) =>
+    r.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from(SIGNATURE_PNG, 'base64') }),
+  );
   await page.route(new RegExp(`/api/v1/${ORG}/auth/me$`), (r) => json(r, serviceProfile(s, user)));
   // Tenant branding by slug (auth-api, public).
   await page.route(new RegExp(`/api/v1/tenants/by-slug/${ORG}$`), (r) =>

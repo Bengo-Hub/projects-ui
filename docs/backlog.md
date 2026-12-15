@@ -2,6 +2,26 @@
 
 **Last updated:** 2026-11-16. Built by checking `docs/plan.md` against the code. Each item names its source. Backend gaps live in `projects-service/projects-api/docs/backlog.md`. Build order: `.claude/plans/projects-service-competitive-revamp-2026-11-16.md`.
 
+## Approver signatures (built 2026-12-14)
+
+Done: approving a change request or a tender section opens `components/signature/approve-signature-dialog.tsx`
+instead of approving at once. Someone with a saved signature sees it with "will be attached"; someone without one
+can draw or upload it, and it is saved to their Codevertex account in auth-api before the approval is sent,
+because projects-api reads it from there and keeps its own fixed copy. Signing is never required. The change
+request sheet says whether the approval was signed and opens the new change request PDF, and approved sections
+show "Signed". The My work page has a "My signature" card to replace or delete it, and anyone holding
+`projects.change_approvals.manage` or `projects.tenders.manage` is asked once (`SignatureRequestPrompt`, mounted
+in `console-shell`). `hooks/use-signature-api.ts` gives the shared components the auth-api base
+(`NEXT_PUBLIC_AUTH_API_URL`, else `NEXT_PUBLIC_SSO_URL`) and the current access token. All of it uses
+`@bengo-hub/shared-ui-lib/signature` v0.1.166; Projects keeps no copy in the browser. The e2e mocks answer the
+signature routes with a saved signature, so the prompt never covers a page in tests.
+
+Open:
+- A section reviewer who holds neither approval permission is not asked up front; they meet the pad in the approve
+  dialog. Source: 2026-12-14 signatures work.
+- The My signature card lives on My work because Projects has no profile page of its own. Source: 2026-12-14
+  signatures work.
+
 ## Foundation, sprint 0b (2026-11-16 audit)
 
 - The root page redirects to itself.

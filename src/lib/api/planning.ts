@@ -244,6 +244,8 @@ export interface ChangeRequest {
   requested_by_name: string;
   decided_by?: string;
   decided_by_name: string;
+  /** True when the approver's saved signature was kept at approval (printed on the PDF). */
+  decided_by_signed?: boolean;
   decided_at?: string;
   decision_comment?: string;
   metadata?: ChangeRequestMetadata;
@@ -365,6 +367,8 @@ export const changesApi = {
     apiClient.post<ChangeRequest>(`${p(orgSlug, projectId)}/change-requests/${id}/reject`, { comment }),
   pushBudget: (orgSlug: string, projectId: string, id: string) =>
     apiClient.post<ChangeRequest>(`${p(orgSlug, projectId)}/change-requests/${id}/push-budget`),
+  /** The request, its decision and the sign-off as a PDF; an approval prints the approver's signature. */
+  pdf: (orgSlug: string, projectId: string, id: string) => apiClient.getBlob(`${p(orgSlug, projectId)}/change-requests/${id}/pdf`),
 };
 
 export const templatesApi = {

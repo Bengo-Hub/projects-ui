@@ -1,17 +1,20 @@
 'use client';
 
 import { useState } from 'react';
-import { ExternalLink, RotateCw } from 'lucide-react';
+import { toast } from 'sonner';
+import { ExternalLink, FileText, RotateCw } from 'lucide-react';
+import { PdfPreview, useDocumentPreview } from '@bengo-hub/shared-ui-lib/documents';
 import { formatCurrency, formatDateTime } from '@bengo-hub/shared-ui-lib/format';
 import { Sheet } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/common/confirm-dialog';
 import { ChangeStatusPill } from '@/components/planning/change-status-pill';
+import { ApproveSignatureDialog } from '@/components/signature/approve-signature-dialog';
 import { useApproveChange, useChangeRequest, usePushBudget, useRejectChange, useWithdrawChange } from '@/hooks/useChangeRequests';
 import { useServicePermissions } from '@/hooks/usePermissions';
 import { useTaskTitles } from '@/hooks/useTaskTitles';
 import { TREASURY_UI } from '@/lib/api/billing';
-import type { ChangeRequest } from '@/lib/api/planning';
+import { changesApi, type ChangeRequest } from '@/lib/api/planning';
 import { PERMS } from '@/lib/auth/permissions';
 import { KIND_LABEL, TREASURY_LABEL, canRetryPush, changeActions, pushStatus, shiftText, validAmount } from '@/lib/planning/changes';
 import { cn } from '@/lib/utils';
@@ -30,6 +33,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 function Decide({ orgSlug, cr }: { orgSlug: string; cr: ChangeRequest }) {
   const [comment, setComment] = useState('');
   const [missing, setMissing] = useState(false);
+  const [confirmApprove, setConfirmApprove] = useState(false);
   const approve = useApproveChange(orgSlug);
   const reject = useRejectChange(orgSlug);
   const busy = approve.isPending || reject.isPending;
@@ -70,10 +74,20 @@ function Decide({ orgSlug, cr }: { orgSlug: string; cr: ChangeRequest }) {
         >
           {reject.isPending ? 'Rejecting...' : 'Reject'}
         </Button>
-        <Button className="h-11 sm:h-9" disabled={busy} onClick={() => approve.mutate({ projectId: cr.project_id, id: cr.id, comment })}>
-          {approve.isPending ? 'Approving...' : 'Approve'}
+        <Button className="h-11 sm:h-9" disabled={busy} onClick={() => setConfirmApprove(true)}>
+          Approve
         </Button>
       </div>
+      <ApproveSignatureDialog
+        open={confirmApprove}
+        title="Approve this change?"
+        description="Approving applies the task date changes and sends any budget change to treasury."
+        loading={approve.isPending}
+        onCancel={() => setConfirmApprove(false)}
+        onConfirm={() =>
+          approve.mutate({ projectId: cr.project_id, id: cr.id, comment }, { onSuccess: () => setConfirmApprove(false) })
+        }
+      />
     </section>
   );
 }
@@ -86,6 +100,7 @@ function Body({ orgSlug, cr }: { orgSlug: string; cr: ChangeRequest }) {
   const withdraw = useWithdrawChange(orgSlug);
   const push = usePushBudget(orgSlug);
   const [confirmWithdraw, setConfirmWithdraw] = useState(false);
+  const { openPreview, previewProps } = useDocumentPreview({ onError: (m) => toast.error(m) });
   const meta = cr.metadata ?? {};
   const treasury = meta.treasury;
   const status = pushStatus(meta);
@@ -106,6 +121,11 @@ function Body({ orgSlug, cr }: { orgSlug: string; cr: ChangeRequest }) {
         {cr.decided_at && (
           <Row label={cr.status === 'withdrawn' ? 'Withdrawn' : 'Decided by'}>
             {cr.decided_by_name || 'Former member'}, {formatDateTime(cr.decided_at)}
+            {cr.status === 'approved' && (
+              <span className="block text-xs text-muted-foreground" data-testid="change-signed">
+                {cr.decided_by_signed ? 'Signed with their saved signature' : 'Approved without a signature'}
+              </span>
+            )}
           </Row>
         )}
         {cr.decision_comment && <Row label="Comment">{cr.decision_comment}</Row>}
@@ -186,6 +206,22 @@ function Body({ orgSlug, cr }: { orgSlug: string; cr: ChangeRequest }) {
         </p>
       )}
       {acts.decide && <Decide orgSlug={orgSlug} cr={cr} />}
+      <div>
+        <Button
+          variant="outline"
+          className="h-11 sm:h-9"
+          onClick={() =>
+            void openPreview(() => changesApi.pdf(orgSlug, cr.project_id, cr.id), {
+              fileName: `change-request-${cr.id}.pdf`,
+              title: cr.title,
+            })
+          }
+        >
+          <FileText className="h-4 w-4" aria-hidden />
+          PDF
+        </Button>
+      </div>
+      <PdfPreview {...previewProps} />
       {acts.withdraw && (
         <div className="border-t border-border pt-4">
           <Button variant="outline" className="h-11 sm:h-9" onClick={() => setConfirmWithdraw(true)}>

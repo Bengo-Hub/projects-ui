@@ -249,6 +249,9 @@ test('an approver approves with a comment, and a reject needs one', async ({ pag
 
   await sheet.getByLabel('Decision comment').fill('Fine, the plant reopens on the 20th');
   await sheet.getByRole('button', { name: 'Approve' }).click();
+  // The approve dialog attaches the saved signature.
+  await expect(page.getByText('Your saved signature will be attached to this approval.')).toBeVisible();
+  await page.getByTestId('approve-signature-confirm').click();
   await expect.poll(() => s.approves).toEqual([{ id: CR_PENDING, body: { comment: 'Fine, the plant reopens on the 20th' } }]);
   await expect(sheet.getByText('Approved', { exact: true })).toBeVisible();
   await expect(sheet.getByRole('button', { name: 'Approve' })).toHaveCount(0);
@@ -258,6 +261,7 @@ test('a refused approval says why', async ({ page, context, baseURL }) => {
   await setup(page, context, baseURL!, { planning: { notPending: true } });
   await page.goto(`${projectUrl}/changes?cr=${CR_PENDING}`);
   await page.getByRole('dialog').getByRole('button', { name: 'Approve' }).click();
+  await page.getByTestId('approve-signature-confirm').click();
   await expect(page.getByText('This change was already decided or withdrawn. Reload to see where it stands.')).toBeVisible();
 });
 
@@ -294,6 +298,7 @@ test('the approvals queue lists pending changes across projects', async ({ page,
   await visible(page, 'Move the slab a week').click();
   const sheet = page.getByRole('dialog');
   await sheet.getByRole('button', { name: 'Approve' }).click();
+  await page.getByTestId('approve-signature-confirm').click();
   await expect.poll(() => s.approves.map((a) => a.id)).toEqual([CR_PENDING]);
 });
 

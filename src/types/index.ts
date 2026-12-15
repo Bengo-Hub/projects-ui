@@ -303,6 +303,8 @@ export interface TenderSection {
   reviewed_by?: string | null;
   reviewed_at?: string | null;
   review_comment?: string;
+  /** True when the reviewer's saved signature was kept at approval. */
+  reviewed_by_signed?: boolean;
   assignee_name: string;
   reviewer_name: string;
   created_at: string;

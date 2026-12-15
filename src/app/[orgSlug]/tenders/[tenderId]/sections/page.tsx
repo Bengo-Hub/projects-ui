@@ -11,6 +11,7 @@ import { ConfirmDialog } from '@/components/common/confirm-dialog';
 import { StaffPicker } from '@/components/common/staff-picker';
 import { CountRow } from '@/components/common/list-parts';
 import { TenderNav } from '@/components/tenders/tender-nav';
+import { ApproveSignatureDialog } from '@/components/signature/approve-signature-dialog';
 import { QADialog } from '@/components/qa/qa-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -205,6 +206,7 @@ export default function TenderSectionsPage() {
   const del = useDeleteSection(orgSlug, tenderId);
   const [editing, setEditing] = useState<TenderSection | 'new' | null>(null);
   const [changes, setChanges] = useState<TenderSection | null>(null);
+  const [approving, setApproving] = useState<TenderSection | null>(null);
   const [deleting, setDeleting] = useState<TenderSection | null>(null);
 
   const open = tender.data ? sectionsOpen(tender.data.status) : false;
@@ -227,7 +229,12 @@ export default function TenderSectionsPage() {
         key: 'status',
         header: 'Status',
         accessor: (s) => s.status,
-        render: (s) => <Badge status={s.status}>{SECTION_STATUS_LABEL[s.status as SectionStatus] ?? s.status}</Badge>,
+        render: (s) => (
+          <span>
+            <Badge status={s.status}>{SECTION_STATUS_LABEL[s.status as SectionStatus] ?? s.status}</Badge>
+            {s.status === 'approved' && s.reviewed_by_signed && <span className="block text-xs text-muted-foreground">Signed</span>}
+          </span>
+        ),
       },
       { key: 'assignee', header: 'Assigned to', accessor: (s) => s.assignee_name, render: (s) => s.assignee_name || <span className="text-muted-foreground">Nobody</span> },
       { key: 'reviewer', header: 'Reviewer', hideBelow: 'md', accessor: (s) => s.reviewer_name, render: (s) => s.reviewer_name || <span className="text-muted-foreground">Any tender manager</span> },
@@ -251,7 +258,7 @@ export default function TenderSectionsPage() {
               )}
               {a.canReview && (
                 <>
-                  <Button className="h-10 sm:h-8" disabled={review.isPending} onClick={() => review.mutate({ id: s.id, approve: true, comment: '' })} aria-label={`Approve ${s.title}`}>
+                  <Button className="h-10 sm:h-8" disabled={review.isPending} onClick={() => setApproving(s)} aria-label={`Approve ${s.title}`}>
                     Approve
                   </Button>
                   <Button variant="outline" className="h-10 sm:h-8" onClick={() => setChanges(s)} aria-label={`Ask for changes on ${s.title}`}>
@@ -321,6 +328,16 @@ export default function TenderSectionsPage() {
         />
       )}
       {changes && <ChangesDialog orgSlug={orgSlug} tenderId={tenderId} section={changes} onClose={() => setChanges(null)} />}
+      <ApproveSignatureDialog
+        open={!!approving}
+        title={`Approve "${approving?.title ?? 'section'}"?`}
+        description="The section counts as ready for the bid."
+        loading={review.isPending}
+        onCancel={() => setApproving(null)}
+        onConfirm={() => {
+          if (approving) review.mutate({ id: approving.id, approve: true, comment: '' }, { onSuccess: () => setApproving(null) });
+        }}
+      />
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}

@@ -11,6 +11,7 @@ import Header from '@/components/layout/header';
 import { PlatformScopeGuard } from '@/components/layout/platform-scope-guard';
 import { SubscriptionBanner } from '@/components/subscription/subscription-banner';
 import { VerifyEmailPrompt } from '@/components/auth/VerifyEmailPrompt';
+import { ApproverSignaturePrompt } from '@/components/signature/approver-signature-prompt';
 import { OfflineQueueBar } from '@/components/work/offline-queue-bar';
 import { BOTTOM_NAV_MAX, navItemFor, navPathActive } from '@/lib/nav';
 
@@ -84,6 +85,7 @@ export function ConsoleShell({ orgSlug, children }: { orgSlug: string; children:
           <OfflineQueueBar userId={userId} />
           <SubscriptionBanner />
           <VerifyEmailPrompt />
+          <ApproverSignaturePrompt />
           {/* min-h-0 lets the main area scroll; the bottom padding clears the phone bottom bar. */}
           <main className="min-h-0 flex-1 overflow-y-auto">
             <div className="mx-auto w-full max-w-[1600px] px-4 py-5 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:px-8 lg:pb-8">

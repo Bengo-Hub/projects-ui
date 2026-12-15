@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/common/page-header';
 import { CountRow, ListError, ShowMore } from '@/components/common/list-parts';
 import { FeatureLocked } from '@/components/subscription/feature-locked';
+import { MySignatureCard } from '@/components/signature/my-signature-card';
 import { TaskDrawer } from '@/components/work/task-drawer';
 import { TimerButton } from '@/components/time/timer';
 import { useMyWork, useMyWorkCounts } from '@/hooks/useTasks';
@@ -87,7 +88,12 @@ export default function MyWorkPage() {
   const none = !!c && c.overdue + c.today + c.week + c.later === 0;
 
   if (!access.isLoading && !access.tracking) {
-    return <FeatureLocked title="Task tracking is not on your plan" description="Upgrade your plan to see your tasks across projects in one place." />;
+    return (
+      <div className="space-y-5">
+        <FeatureLocked title="Task tracking is not on your plan" description="Upgrade your plan to see your tasks across projects in one place." />
+        <MySignatureCard />
+      </div>
+    );
   }
 
   return (
@@ -111,6 +117,7 @@ export default function MyWorkPage() {
       {url.taskId && url.projectId && (
         <TaskDrawer orgSlug={orgSlug} projectId={url.projectId} taskId={url.taskId} onClose={url.close} onOpenTask={(id) => url.open(id, url.projectId)} />
       )}
+      <MySignatureCard />
     </div>
   );
 }
