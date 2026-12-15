@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { SavedSignatureField, useMySignature, type SignatureCaptureValue } from '@bengo-hub/shared-ui-lib/signature';
 import { Button } from '@/components/ui/button';
 import { QADialog } from '@/components/qa/qa-dialog';
@@ -41,12 +41,15 @@ export function ApproveSignatureDialog({
   const [value, setValue] = useState<SignatureCaptureValue | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  // Reset when the dialog closes, during render (React's pattern for state that follows a prop).
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
     if (!open) {
       setValue(null);
       setError(null);
     }
-  }, [open]);
+  }
 
   const busy = loading || signature.isSaving;
   const unsavedDrawing = !!value?.dataUrl && !value.saveToProfile;
