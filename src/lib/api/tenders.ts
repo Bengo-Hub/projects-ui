@@ -157,6 +157,7 @@ export const tendersApi = {
 
   listSections: (orgSlug: string, id: string) =>
     apiClient.get<{ data: TenderSection[]; summary: TenderSectionSummary }>(`${base(orgSlug)}/${id}/sections`),
+  sectionsPdf: (orgSlug: string, id: string) => apiClient.getBlob(`${base(orgSlug)}/${id}/sections/pdf`),
   createSection: (orgSlug: string, id: string, body: SectionInput) =>
     apiClient.post<TenderSection>(`${base(orgSlug)}/${id}/sections`, body),
   updateSection: (orgSlug: string, id: string, sectionId: string, body: SectionInput) =>

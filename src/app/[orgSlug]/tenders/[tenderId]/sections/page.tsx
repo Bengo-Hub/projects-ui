@@ -2,9 +2,11 @@
 
 import { useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { ListChecks, Plus, Trash2 } from 'lucide-react';
+import { FileText, ListChecks, Plus, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { DataTable, type DataTableColumn } from '@bengo-hub/shared-ui-lib/data-table';
 import { SearchableCombobox, type ComboboxOption } from '@bengo-hub/shared-ui-lib/combobox';
+import { PdfPreview, useDocumentPreview } from '@bengo-hub/shared-ui-lib/documents';
 import { formatDate } from '@bengo-hub/shared-ui-lib/format';
 import { PageHeader } from '@/components/common/page-header';
 import { ConfirmDialog } from '@/components/common/confirm-dialog';
@@ -31,7 +33,7 @@ import {
 import { useServicePermissions } from '@/hooks/usePermissions';
 import { useAuthStore } from '@/store/auth';
 import { PERMS } from '@/lib/auth/permissions';
-import type { SectionInput } from '@/lib/api/tenders';
+import { tendersApi, type SectionInput } from '@/lib/api/tenders';
 import { SECTION_STATUS_LABEL, sectionActions, sectionsOpen, type SectionStatus } from '@/lib/tenders/logic';
 import type { TenderDocument, TenderSection } from '@/types';
 
@@ -204,6 +206,7 @@ export default function TenderSectionsPage() {
   const submit = useSubmitSection(orgSlug, tenderId);
   const review = useReviewSection(orgSlug, tenderId);
   const del = useDeleteSection(orgSlug, tenderId);
+  const { openPreview, previewProps } = useDocumentPreview({ onError: (m) => toast.error(m) });
   const [editing, setEditing] = useState<TenderSection | 'new' | null>(null);
   const [changes, setChanges] = useState<TenderSection | null>(null);
   const [approving, setApproving] = useState<TenderSection | null>(null);
@@ -282,6 +285,12 @@ export default function TenderSectionsPage() {
   if (tender.isLoading || list.isLoading) return <PageLoading />;
   if (tender.isError || list.isError || !tender.data) return <ErrorBanner message="The sections could not be loaded." />;
   const summary = list.data?.summary;
+  const number = tender.data.number;
+  const openPdf = () =>
+    void openPreview(() => tendersApi.sectionsPdf(orgSlug, tenderId), {
+      fileName: `bid-sections-${number || tenderId}.pdf`,
+      title: `Bid sections ${number ?? ''}`.trim(),
+    });
 
   return (
     <div className="space-y-5">
@@ -291,12 +300,20 @@ export default function TenderSectionsPage() {
         back={{ href: `/${orgSlug}/tenders/${tenderId}`, label: 'Tender' }}
         className="mb-0"
         actions={
-          canManage && open ? (
-            <Button className="h-11 sm:h-9" onClick={() => setEditing('new')}>
-              <Plus className="h-4 w-4" aria-hidden />
-              Add section
-            </Button>
-          ) : undefined
+          <span className="flex flex-wrap gap-2">
+            {rows.length > 0 && (
+              <Button variant="outline" className="h-11 sm:h-9" onClick={openPdf}>
+                <FileText className="h-4 w-4" aria-hidden />
+                View PDF
+              </Button>
+            )}
+            {canManage && open && (
+              <Button className="h-11 sm:h-9" onClick={() => setEditing('new')}>
+                <Plus className="h-4 w-4" aria-hidden />
+                Add section
+              </Button>
+            )}
+          </span>
         }
       />
       <TenderNav orgSlug={orgSlug} tenderId={tenderId} />
@@ -349,6 +366,7 @@ export default function TenderSectionsPage() {
           if (deleting) del.mutate(deleting.id, { onSuccess: () => setDeleting(null) });
         }}
       />
+      <PdfPreview {...previewProps} />
     </div>
   );
 }
