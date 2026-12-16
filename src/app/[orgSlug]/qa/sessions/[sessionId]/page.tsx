@@ -24,6 +24,7 @@ import {
   WeightBadge,
 } from '@/components/qa/qa-badges';
 import { VerdictForm } from '@/components/qa/verdict-form';
+import { useApprovalSignature } from '@/components/signature/use-approval-signature';
 import {
   useCloseQASession,
   useDecideQASession,
@@ -196,6 +197,9 @@ export default function QASessionPage() {
   const [confirmClose, setConfirmClose] = useState(false);
   const [deciding, setDeciding] = useState<'accepted' | 'rejected' | null>(null);
   const [reason, setReason] = useState('');
+  // Accepting is a sign-off: it carries the signature of whoever accepts.
+  const signature = useApprovalSignature({ enabled: deciding === 'accepted', disabled: decide.isPending });
+  const savingDecision = decide.isPending || signature.saving;
 
   const outcome = board.outcome.data;
   const results = useMemo(() => groupByCriterion(board.results.data?.data), [board.results.data]);
@@ -278,6 +282,20 @@ export default function QASessionPage() {
             <FileText className="h-4 w-4" aria-hidden="true" />
             Report PDF
           </Button>
+          {decided && (
+            <Button
+              variant="outline"
+              onClick={() =>
+                void openPreview(() => qaApi.decisionPdf(orgSlug, sessionId), {
+                  fileName: `acceptance-decision-${sessionId}.pdf`,
+                  title: 'Acceptance decision',
+                })
+              }
+            >
+              <FileText className="h-4 w-4" aria-hidden="true" />
+              Decision PDF
+            </Button>
+          )}
           {perms.canManage && status === 'draft' && (
             <Button onClick={() => open.mutate(undefined)} disabled={open.isPending || !criteria.length}>
               <Play className="h-4 w-4" aria-hidden="true" />
@@ -554,15 +572,16 @@ export default function QASessionPage() {
           <Field label={deciding === 'rejected' ? 'Reason' : 'Note (optional)'} required={deciding === 'rejected'}>
             {({ id }) => <textarea id={id} rows={3} maxLength={2000} className={inputClass} value={reason} onChange={(e) => setReason(e.target.value)} />}
           </Field>
+          {signature.field}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button variant="outline" onClick={() => setDeciding(null)}>
+            <Button variant="outline" onClick={() => setDeciding(null)} disabled={savingDecision}>
               Cancel
             </Button>
             <Button
               variant={deciding === 'rejected' ? 'destructive' : 'default'}
-              disabled={decide.isPending || (deciding === 'rejected' && !reason.trim())}
-              onClick={() =>
-                deciding &&
+              disabled={savingDecision || (deciding === 'rejected' && !reason.trim())}
+              onClick={async () => {
+                if (!deciding || !(await signature.commit())) return;
                 decide.mutate(
                   { decision: deciding, reason: reason.trim() },
                   {
@@ -571,10 +590,10 @@ export default function QASessionPage() {
                       setReason('');
                     },
                   },
-                )
-              }
+                );
+              }}
             >
-              {decide.isPending ? 'Saving...' : deciding === 'accepted' ? 'Accept' : 'Reject'}
+              {savingDecision ? 'Saving...' : deciding === 'accepted' ? 'Accept' : 'Reject'}
             </Button>
           </div>
         </div>

@@ -2,6 +2,9 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { FileText } from 'lucide-react';
+import { toast } from 'sonner';
+import { PdfPreview, useDocumentPreview } from '@bengo-hub/shared-ui-lib/documents';
 import { useFeature } from '@bengo-hub/shared-ui-lib/subscription';
 import { formatCurrency, formatDate, formatDateTime } from '@bengo-hub/shared-ui-lib/format';
 import { Button } from '@/components/ui/button';
@@ -10,6 +13,7 @@ import { QADialog } from '@/components/qa/qa-dialog';
 import { useChangeTenderStatus, usePushConversionBudget } from '@/hooks/useTenders';
 import { useServicePermissions } from '@/hooks/usePermissions';
 import { PERMS } from '@/lib/auth/permissions';
+import { tendersApi } from '@/lib/api/tenders';
 import { BUDGET_STATE_LABEL, RECOMMENDATION_LABEL, canRetryBudget, moveLabel, tenderStatusLabel } from '@/lib/tenders/logic';
 import type { Tender } from '@/types';
 import { cn } from '@/lib/utils';
@@ -67,7 +71,8 @@ export function StatusActions({ orgSlug, tender }: { orgSlug: string; tender: Te
 }
 
 /** The last go/no-go decision, read only. */
-export function DecisionSummary({ tender }: { tender: Tender }) {
+export function DecisionSummary({ orgSlug, tender }: { orgSlug: string; tender: Tender }) {
+  const { openPreview, previewProps } = useDocumentPreview({ onError: (m) => toast.error(m) });
   const d = tender.metadata?.go_decision;
   if (!d) return <p className="text-sm text-muted-foreground">No go/no-go decision yet.</p>;
   return (
@@ -88,6 +93,20 @@ export function DecisionSummary({ tender }: { tender: Tender }) {
           </li>
         ))}
       </ul>
+      <Button
+        variant="outline"
+        className="h-11 sm:h-9"
+        onClick={() =>
+          void openPreview(() => tendersApi.decisionPdf(orgSlug, tender.id), {
+            fileName: `go-no-go-${tender.number || tender.id}.pdf`,
+            title: 'Go/no-go decision',
+          })
+        }
+      >
+        <FileText className="h-4 w-4" aria-hidden />
+        Decision PDF
+      </Button>
+      <PdfPreview {...previewProps} />
     </div>
   );
 }

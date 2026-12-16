@@ -44,6 +44,7 @@ test('accept works once the pass rule is met', async ({ page, context, baseURL }
   await mockTenantApi(page, s, user);
   await page.goto(`/${ORG}/qa/sessions/${SESSION_ID}`);
   await page.getByRole('button', { name: 'Accept' }).click();
+  await expect(page.getByRole('dialog').getByText('Your saved signature will be attached to this approval.')).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Accept' }).click();
   await expect.poll(() => s.decisions[0]?.decision).toBe('accepted');
 });

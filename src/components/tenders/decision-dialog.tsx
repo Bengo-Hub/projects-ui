@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { QADialog } from '@/components/qa/qa-dialog';
+import { useApprovalSignature } from '@/components/signature/use-approval-signature';
 import { useDecideTender } from '@/hooks/useTenders';
 import type { TenderCriterion, TenderEvaluationSummary, TenderGoDecision } from '@/types';
 import {
@@ -47,6 +48,8 @@ export function DecisionDialog({
   const [newLabel, setNewLabel] = useState('');
   const [tried, setTried] = useState(false);
   const decide = useDecideTender(orgSlug, tenderId);
+  const signature = useApprovalSignature({ enabled: true, disabled: decide.isPending, noun: 'decision' });
+  const busy = decide.isPending || signature.saving;
 
   const scored = scoreCriteria(criteria, threshold);
   const error = decisionError(criteria, decision, comment, threshold);
@@ -59,10 +62,10 @@ export function DecisionDialog({
     setNewLabel('');
   }
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     setTried(true);
-    if (error || !decision) return;
+    if (error || !decision || busy || !(await signature.commit())) return;
     decide.mutate({ criteria, threshold, decision, comment: comment.trim() }, { onSuccess: onClose });
   }
 
@@ -155,17 +158,18 @@ export function DecisionDialog({
           <span className="font-medium">Comment</span>
           <textarea className={`${inputClass} min-h-20`} value={comment} onChange={(e) => setComment(e.target.value)} aria-label="Decision comment" placeholder="Why we go, or why not" />
         </label>
+        {signature.field}
         {tried && error && (
           <p role="alert" className="text-sm text-destructive">
             {error}
           </p>
         )}
         <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={onClose}>
+          <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={onClose} disabled={busy}>
             Cancel
           </Button>
-          <Button type="submit" className="h-11 sm:h-9" disabled={decide.isPending}>
-            {decide.isPending ? 'Saving' : 'Record decision'}
+          <Button type="submit" className="h-11 sm:h-9" disabled={busy}>
+            {busy ? 'Saving' : 'Record decision'}
           </Button>
         </div>
       </form>

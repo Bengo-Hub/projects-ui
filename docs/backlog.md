@@ -16,6 +16,10 @@ in `console-shell`). `hooks/use-signature-api.ts` gives the shared components th
 `@bengo-hub/shared-ui-lib/signature` v0.1.166; Projects keeps no copy in the browser. The e2e mocks answer the
 signature routes with a saved signature, so the prompt never covers a page in tests.
 
+Added 2026-12-16: the go/no-go form, the project decision answer and QA acceptance ask for the signature in
+the same way (`components/signature/use-approval-signature.tsx`, which the approve dialog now uses as well),
+and each has a PDF button.
+
 Open:
 - A section reviewer who holds neither approval permission is not asked up front; they meet the pad in the approve
   dialog. Source: 2026-12-14 signatures work.

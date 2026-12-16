@@ -56,6 +56,24 @@ test('the RACI matrix shows cards on a phone and a table on a desktop, and an in
   expect(s.raciPosts).toHaveLength(0);
 });
 
+test('an approver signs an approval and opens the decision as a PDF', async ({ page, context, baseURL }) => {
+  const s = await setup(page, context, baseURL!);
+  await page.goto(url);
+  await page.getByRole('tab', { name: 'Decision log' }).click();
+  const proposed = page.getByTestId('decision').filter({ hasText: 'Switch to precast slabs' });
+  await proposed.getByRole('button', { name: 'Approve' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('Your saved signature will be attached to this approval.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Approve decision' }).click();
+  await expect.poll(() => s.decides.length).toBe(1);
+  await expect(dialog).toHaveCount(0);
+  await page.route('**/decisions/*/pdf', (route) => route.fulfill({ contentType: 'application/pdf', body: '%PDF-1.4' }));
+  const pdf = page.waitForRequest('**/decisions/*/pdf');
+  await proposed.getByRole('button', { name: /^PDF of/ }).click();
+  await pdf;
+  await expect(page.getByRole('dialog', { name: /Switch to precast slabs/ })).toBeVisible();
+});
+
 test('an approver rejects a decision with a reason', async ({ page, context, baseURL }) => {
   const s = await setup(page, context, baseURL!);
   await page.goto(url);

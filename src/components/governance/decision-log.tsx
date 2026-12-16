@@ -1,17 +1,21 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, Clock, Gavel, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Check, Clock, FileText, Gavel, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { MultiSelectCombobox, SearchableCombobox, type ComboboxOption } from '@bengo-hub/shared-ui-lib/combobox';
+import { PdfPreview, useDocumentPreview } from '@bengo-hub/shared-ui-lib/documents';
 import { formatDate } from '@bengo-hub/shared-ui-lib/format';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ConfirmDialog } from '@/components/common/confirm-dialog';
 import { ListError, ShowMore } from '@/components/common/list-parts';
 import { RichTextField, RichTextView } from '@/components/common/rich-text';
 import { QADialog } from '@/components/qa/qa-dialog';
+import { useApprovalSignature } from '@/components/signature/use-approval-signature';
 import { useDecide, useDecisions, useDeleteDecision, useSaveDecision, useSupersedeDecision } from '@/hooks/useGovernance';
 import type { Person } from '@/hooks/usePeople';
+import { governanceApi } from '@/lib/api/governance';
 import {
   DECISION_IMPACTS,
   DECISION_STATUS_CLASS,
@@ -60,6 +64,7 @@ export function DecisionLog({
   const [answering, setAnswering] = useState<{ d: Decision; verdict: 'approve' | 'reject' } | null>(null);
   const [superseding, setSuperseding] = useState<Decision | null>(null);
   const [removing, setRemoving] = useState<Decision | null>(null);
+  const { openPreview, previewProps } = useDocumentPreview({ onError: (m) => toast.error(m) });
 
   return (
     <section className="space-y-3" aria-label="Decision log" data-testid="decision-log">
@@ -163,7 +168,6 @@ export function DecisionLog({
                     </details>
                   )}
 
-                  {(can.answer || can.edit || can.delete || can.supersede) && (
                     <div className="flex flex-wrap gap-2 [&>*]:flex-1 sm:[&>*]:flex-none">
                       {can.answer && (
                         <>
@@ -194,8 +198,21 @@ export function DecisionLog({
                           Delete
                         </Button>
                       )}
+                      <Button
+                        variant="outline"
+                        className="h-11 sm:h-8"
+                        aria-label={`PDF of ${decisionRef(d.number)}`}
+                        onClick={() =>
+                          void openPreview(() => governanceApi.decisionPdf(orgSlug, projectId, d.id), {
+                            fileName: `decision-${d.number}.pdf`,
+                            title: `${decisionRef(d.number)}: ${d.title}`,
+                          })
+                        }
+                      >
+                        <FileText className="h-4 w-4" aria-hidden />
+                        PDF
+                      </Button>
                     </div>
-                  )}
                 </li>
               );
             })}
@@ -206,6 +223,7 @@ export function DecisionLog({
         </>
       )}
 
+      <PdfPreview {...previewProps} />
       {editing && (
         <DecisionDialog
           key={editing === 'new' ? 'new' : editing.id}
@@ -383,11 +401,13 @@ function VerdictDialog({
   const [tried, setTried] = useState(false);
   const decide = useDecide(orgSlug, projectId);
   const error = verdictError(verdict, comment);
+  const signature = useApprovalSignature({ enabled: verdict === 'approve', disabled: decide.isPending });
+  const busy = decide.isPending || signature.saving;
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     setTried(true);
-    if (error) return;
+    if (error || busy || !(await signature.commit())) return;
     decide.mutate({ id: decision.id, decision: verdict, comment }, { onSuccess: onClose });
   }
 
@@ -415,17 +435,18 @@ function VerdictDialog({
           <span className="font-medium">{verdict === 'reject' ? 'Why you reject it' : 'Comment (optional)'}</span>
           <textarea className={`${inputClass} min-h-24`} value={comment} onChange={(e) => setComment(e.target.value)} aria-label="Comment" maxLength={2000} />
         </label>
+        {signature.field}
         {tried && error && (
           <p role="alert" className="text-sm text-destructive">
             {error}
           </p>
         )}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={onClose} disabled={decide.isPending}>
+          <Button type="button" variant="outline" className="h-11 sm:h-9" onClick={onClose} disabled={busy}>
             Cancel
           </Button>
-          <Button type="submit" variant={verdict === 'reject' ? 'destructive' : 'default'} className="h-11 sm:h-9" disabled={decide.isPending}>
-            {decide.isPending ? 'Saving...' : verdict === 'approve' ? 'Approve decision' : 'Reject decision'}
+          <Button type="submit" variant={verdict === 'reject' ? 'destructive' : 'default'} className="h-11 sm:h-9" disabled={busy}>
+            {busy ? 'Saving...' : verdict === 'approve' ? 'Approve decision' : 'Reject decision'}
           </Button>
         </div>
       </form>

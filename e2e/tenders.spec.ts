@@ -47,12 +47,17 @@ test('the go/no-go decision scores the criteria and moves the tender to preparin
   await dialog.getByText('No go', { exact: true }).click();
   await dialog.getByRole('button', { name: 'Record decision' }).click();
   await expect(dialog.getByRole('alert')).toContainText('differs from the recommendation');
+  await expect(dialog.getByText('Your saved signature will be attached to this decision.')).toBeVisible();
   await dialog.getByText('Go, prepare the bid').click();
   await dialog.getByRole('button', { name: 'Record decision' }).click();
   await expect.poll(() => s.decisions.length).toBe(1);
   expect(s.decisions[0]).toMatchObject({ decision: 'go', threshold: 65, comment: '' });
   expect((s.decisions[0].criteria as { score: number }[]).every((c) => c.score === 5)).toBe(true);
   await expect(page.getByTestId('go-decision')).toContainText('Go on a weighted score of');
+  await page.route('**/tenders/*/decision/pdf', (route) => route.fulfill({ contentType: 'application/pdf', body: '%PDF-1.4' }));
+  const pdf = page.waitForRequest('**/tenders/*/decision/pdf');
+  await button(page, 'Decision PDF').click();
+  await pdf;
 });
 
 test('a reviewer approves a section and asks for changes with a comment; the assignee sends theirs for review', async ({ page, context, baseURL }) => {

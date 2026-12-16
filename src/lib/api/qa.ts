@@ -121,6 +121,8 @@ export const qaApi = {
   raiseDefect: (orgSlug: string, id: string, criterionId: string) =>
     apiClient.post<QADefect>(`${base(orgSlug)}/sessions/${enc(id)}/defects`, { criterion_id: criterionId }),
 
+  decisionPdf: (orgSlug: string, id: string) =>
+    apiClient.getBlob(`${base(orgSlug)}/sessions/${enc(id)}/decision.pdf`),
   reportPdf: (orgSlug: string, id: string) =>
     apiClient.getBlob(`${base(orgSlug)}/sessions/${enc(id)}/report.pdf`),
 };

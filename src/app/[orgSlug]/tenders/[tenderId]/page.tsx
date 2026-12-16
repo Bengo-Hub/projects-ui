@@ -116,7 +116,7 @@ export default function TenderDetailPage() {
               <CardTitle className="text-base">Go or no go</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
-              <DecisionSummary tender={tender} />
+              <DecisionSummary orgSlug={orgSlug} tender={tender} />
               {summary.data && summary.data.count > 0 && (
                 <p className="text-xs text-muted-foreground">
                   Committee: {summary.data.count} {summary.data.count === 1 ? 'evaluation' : 'evaluations'}, average {summary.data.average_score}

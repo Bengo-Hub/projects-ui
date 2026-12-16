@@ -37,6 +37,7 @@ export const governanceApi = {
   logDecision: (orgSlug: string, projectId: string, body: DecisionInput) => apiClient.post<Decision>(`${p(orgSlug, projectId)}/decisions`, body),
   updateDecision: (orgSlug: string, projectId: string, id: string, body: DecisionInput) =>
     apiClient.put<Decision>(`${p(orgSlug, projectId)}/decisions/${id}`, body),
+  decisionPdf: (orgSlug: string, projectId: string, id: string) => apiClient.getBlob(`${p(orgSlug, projectId)}/decisions/${id}/pdf`),
   deleteDecision: (orgSlug: string, projectId: string, id: string) => apiClient.delete<void>(`${p(orgSlug, projectId)}/decisions/${id}`),
   decide: (orgSlug: string, projectId: string, id: string, body: { decision: 'approve' | 'reject'; comment: string }) =>
     apiClient.post<Decision>(`${p(orgSlug, projectId)}/decisions/${id}/decide`, body),
