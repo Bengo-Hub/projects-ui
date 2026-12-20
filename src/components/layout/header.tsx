@@ -7,6 +7,9 @@ import { useVisibleServices, serviceTagsFromAccessToken, AppSwitcherGrid, AppSwi
 import { AccountPanel } from '@bengo-hub/shared-ui-lib/account-panel';
 import { TimerPill } from '@/components/time/timer';
 
+const AUTH_API_URL =
+  process.env.NEXT_PUBLIC_AUTH_API_URL || process.env.NEXT_PUBLIC_SSO_URL || 'https://sso.codevertexafrica.com';
+
 // 'projects' itself is omitted (never links to itself, mirrors every other *-ui).
 const SERVICE_URLS: Partial<Record<ServiceKey, string>> = {
   pos: process.env.NEXT_PUBLIC_POS_UI_URL ?? 'https://pos.codevertexafrica.com',
@@ -34,7 +37,7 @@ interface HeaderProps {
 }
 
 export default function Header({ orgSlug, title, menuControls, onMenu }: HeaderProps) {
-  const { user, logout, session } = useAuthStore();
+  const { user, logout, session, redirectToSSO } = useAuthStore();
   const [profileOpen, setProfileOpen] = useState(false);
   const name = user?.email?.split('@')[0] ?? 'Account';
   // The App Store shows every real service to every authenticated user in the tenant; each
@@ -91,6 +94,16 @@ export default function Header({ orgSlug, title, menuControls, onMenu }: HeaderP
               onSignOut={() => {
                 setProfileOpen(false);
                 void logout();
+              }}
+              // Listed only when two or more of the person's organisations use projects and they
+              // own or administer them; switching signs in again for that organisation.
+              orgSwitcher={{
+                authApiBase: AUTH_API_URL,
+                getAccessToken: () => useAuthStore.getState().session?.accessToken,
+                service: 'projects',
+                currentSlug: orgSlug,
+                userKey: (user as any)?.id ?? user?.email ?? null,
+                onSwitch: (slug: string) => void redirectToSSO(slug, `/${slug}`),
               }}
             >
               <AppSwitcherGrid services={services} onNavigate={() => setProfileOpen(false)} />
